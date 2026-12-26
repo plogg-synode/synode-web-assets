@@ -228,8 +228,10 @@
     var pin = $('.sn-hero-pin', root), stage = $('[data-sn-viewer="hero"]', root), intro = $('[data-sn-step="0"]', root);
     var steps = $$('.sn-hero-step', root), pins = $$('.sn-pin', root);
     var wide = G.innerWidth > 991;
-    var v = viewer(stage, { fit: wide ? 1.04 : 0.9, shiftX: wide ? -0.14 : 0, yaw: 0.95, pitch: 0.2, digitalEdge: TEAL, hover: false });
+    var v = viewer(stage, { fit: wide ? 1.04 : 0.9, shiftX: wide ? -0.14 : 0, yaw: 0.95, pitch: 0.2, digitalEdge: TEAL, hover: false, maxDpr: 1.5 });
     if (!v) return;
+    v.canvas.style.opacity = '0'; v.canvas.style.transition = 'opacity .6s ease';
+    v.on('frame', function first() { if (v._shown) return; v._shown = true; requestAnimationFrame(function () { v.canvas.style.opacity = '1'; setTimeout(function () { stage.style.backgroundImage = 'none'; }, 700); }); });
     v.setModel(P.get(PRODUCT));
     root.classList.add('sx-js');
     var ns = 'http://www.w3.org/2000/svg', ov = el('div', 'sx-ov'), svg = doc.createElementNS(ns, 'svg'); ov.appendChild(svg); pin.appendChild(ov);
@@ -373,7 +375,7 @@
     var items = $$('.sn-tree-item', root);
     if (bridge && !reduced) [0, 0.8, 1.6].forEach(function (d) { var dot = el('span', 'sx-dot'); dot.style.animationDelay = d + 's'; bridge.appendChild(dot); });
     var cad = viewer(cadStage, { fit: 0.86, yaw: 0.8, pitch: 0.25, style: 'lines', lineColor: '#3A4A48', grid: false, hover: false });
-    var syn = viewer(synStage, { fit: 0.86, yaw: 0.8, pitch: 0.25 });
+    var syn = viewer(synStage, { fit: 0.86, yaw: 0.8, pitch: 0.25, maxDpr: 1.5 });
     if (cad) cad.setModel(P.get(PRODUCT));
     if (syn) syn.setModel(P.get(PRODUCT));
     function sel(id) {
@@ -479,7 +481,7 @@
   /* ---------- 05 Synode Studio ---------- */
   function Studio(root) {
     var stage = $('[data-sn-viewer="studio"]', root); if (!stage) return;
-    var v = viewer(stage, { fit: 0.84, yaw: 0.8, pitch: 0.24, digitalEdge: TEAL });
+    var v = viewer(stage, { fit: 0.84, yaw: 0.8, pitch: 0.24, digitalEdge: TEAL, maxDpr: 1.5 });
     if (v) v.setModel(P.get(PRODUCT));
     var chip = el('div', 'sx-chip is-soft'); stage.appendChild(chip);
     var stepI = 0, app = 'instructions', SD = D.studio;
@@ -584,7 +586,7 @@
   /* ---------- 07 connected to the source ---------- */
   function Source(root) {
     var stage = $('[data-sn-viewer="source"]', root); if (!stage) return;
-    var v = viewer(stage, { fit: 0.82, yaw: 0.75, pitch: 0.22 });
+    var v = viewer(stage, { fit: 0.82, yaw: 0.75, pitch: 0.22, maxDpr: 1.5 });
     var b = $('[data-sn-act="change"]', root), lab = $('[data-sn-bind="rev"]', root), steps = $$('.sn-tl-step', root), rows = $$('.sn-aff-row', root);
     var tag = el('div', 'sx-tag3d', D.source.tagB); stage.appendChild(tag);
     var isC = false, timers = [], part = D.source.part;
@@ -663,7 +665,7 @@
       loop.insertBefore(svg, loop.firstChild);
       items.forEach(function (it, i) { var ang = -Math.PI / 2 + i / items.length * Math.PI * 2; it.style.left = (50 + Math.cos(ang) * 38) + '%'; it.style.top = (50 + Math.sin(ang) * 38) + '%'; });
     }
-    var v = viewer(stage, { fit: 0.84, yaw: 0.75, pitch: 0.24 });
+    var v = viewer(stage, { fit: 0.84, yaw: 0.75, pitch: 0.24, maxDpr: 1.5 });
     if (v) { v.setModel(P.get(PRODUCT)); v.partTint = D.analytics.heat; v.partTintColor = S.hex('#2ED3B4'); v.kick(); }
     if (stage) stage.appendChild(el('div', 'sx-legend', '<span>' + esc(FR ? 'Temps passé' : 'Time spent') + '</span><i></i>'));
     function ping() { if (!items[0]) return; items[0].classList.add('sx-ping'); setTimeout(function () { items[0].classList.remove('sx-ping'); }, 1800); }
@@ -677,12 +679,14 @@
     });
   }
 
-  /* ---------- 10 industries ---------- */
+  /* ---------- 10 industries: pre-rendered product images; procedural products render on the fly ---------- */
   function Industries(root) {
-    $$('[data-sn-thumb]', root).forEach(function (e) {
-      var m = e.getAttribute('data-sn-thumb'), night = e.parentNode.classList.contains('is-night');
+    $$('[data-sn-img],[data-sn-thumb]', root).forEach(function (e) {
+      var im = e.getAttribute('data-sn-img');
+      if (im) { P.image(im).then(function (u) { e.style.backgroundImage = 'url(' + u + ')'; }, function () { /* card keeps its text */ }); return; }
+      var m = e.getAttribute('data-sn-thumb'), night = e.parentNode.classList.contains('is-night'), yaw = parseFloat(e.getAttribute('data-sn-yaw'));
       var w = e.clientWidth || 520, h = e.clientHeight || 300;
-      var o = night ? { w: w, h: h, style: 'lines', lineColor: '#5FE0C6', grid: false, fit: 0.9, yaw: 0.85, pitch: 0.22 } : { w: w, h: h, grid: false, fit: 0.9, yaw: m === 'robot' ? 0.95 : 0.75, pitch: 0.22 };
+      var o = night ? { w: w, h: h, style: 'lines', lineColor: '#5FE0C6', grid: false, fit: 0.9, yaw: isNaN(yaw) ? 0.85 : yaw, pitch: 0.22 } : { w: w, h: h, grid: false, fit: 0.9, yaw: isNaN(yaw) ? 0.75 : yaw, pitch: 0.22 };
       var s = snap(m, o); if (s) e.style.backgroundImage = 'url(' + s.url + ')';
     });
   }
@@ -691,7 +695,7 @@
   function Closing(root) {
     var stage = $('[data-sn-compare]', root); if (!stage) return;
     var back = el('div', 'sx-back'), front = el('div', 'sx-front'); stage.appendChild(back); stage.appendChild(front);
-    var o = { fit: 0.86, yaw: 0.95, pitch: 0.2, interactive: false };
+    var o = { fit: 0.86, yaw: 0.95, pitch: 0.2, interactive: false, maxDpr: 1.5 };
     var vb = viewer(back, Object.assign({ digitalEdge: TEAL }, o)), vf = viewer(front, Object.assign({ grid: false }, o));
     if (!vb || !vf) return;
     vb.setModel(P.get(PRODUCT)); vf.setModel(P.get(PRODUCT)); vb.setStyle('drawing', true);
@@ -743,6 +747,10 @@
   function start() { if (started) return; started = true; boot(); }
   function domReady(fn) { if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', fn); else fn(); }
   domReady(function () {
+    $$('[data-sn-viewer="hero"]').forEach(function (st) {
+      if (doc.documentElement.classList.contains('ab-a')) return;
+      P.image(st.getAttribute('data-sn-poster') || 'hero-poster.webp').then(function (u) { if (!st.querySelector('canvas') || st.querySelector('canvas').style.opacity === '0') { st.style.background = 'url(' + u + ') 50% 50%/contain no-repeat'; } }, function () { });
+    });
     (P.ready || Promise.resolve()).then(start, start);
     setTimeout(start, 12000);
   });

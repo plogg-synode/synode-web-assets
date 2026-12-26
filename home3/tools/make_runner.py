@@ -23,11 +23,14 @@ for s in secs:
     src_files.append(('home3/src/sections/' + s['key'] + '.html', s['html'] + '\n'))
 for f in ['build.py', 'make_runner.py', 'build_vehicle.py', 'glbload.py', 'qem.cpp', 'rast.cpp', 'render.py', 'pal.json']:
     src_files.append(('home3/tools/' + f, rd('tools', f)))
+for f in sorted(os.listdir(os.path.join(R, 'dist'))):
+    if f.endswith('.webp.txt'):
+        src_files.append(('home3/' + f, rd('dist', f)))
 src_files.append(('home3/README.md', '# Synode homepage B v3\n\nVehicle-based homepage variant B (sandbox). Bundle: synode-home.js (engine, products, data, app).\n'
-                  'Vehicle model: veh-hi-N.txt / veh-lo-N.txt = base64 of gzip SYNV packed mesh, built by tools/build_vehicle.py from the GLB.\n'
+                  'Images: *.webp.txt = base64 WebP renders of the GLB models (industries cards, hero poster).\nVehicle model: veh-hi-N.txt / veh-lo-N.txt = base64 of gzip SYNV packed mesh, built by tools/build_vehicle.py from the GLB.\n'
                   'Source of the native Webflow blocks: src/sections + src/head.css. Rebuild: python3 tools/build.py\n'))
 veh = []
-for f in sorted(os.listdir(os.path.join(R, 'dist'))):
+for f in (sorted(os.listdir(os.path.join(R, 'dist'))) if 'gh_veh' in steps or 'all' in steps else []):
     if f.startswith('veh-') and f.endswith('.txt'):
         veh.append(('home3/' + f, rd('dist', f)))
 
@@ -88,9 +91,9 @@ const wfp=(ctx,actions,extra)=>Object.assign({siteId:SITE,pageId:PAGE,agent_id:'
 async function step(k,fn){if(!want(k))return;st.textContent='running '+k;log('▶ '+k);await fn();state[k]=Date.now();save();log('✓ '+k);}
 try{
   /* ---- GitHub: bundle + source, then the vehicle model parts ---- */
-  await step('gh_src',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: SV-4 vehicle bundle and source',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
+  await step('gh_src2',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: SV-4 vehicle bundle and source',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
   for(let i=0;i<P.veh.length;i++){const f=P.veh[i];await step('gh_veh_'+i,async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: '+f[0],files:[{path:f[0],content:f[1]}]});log('  ',r.t.slice(0,160));});}
-  await step('sha',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
+  await step('sha2',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
   /* ---- Webflow: clear variant B, archive v1 components ---- */
   await step('clear',async()=>{for(let i=0;i<OLD_INST.length;i+=5){const a=OLD_INST.slice(i,i+5).map((e,n)=>({label:'rm'+(i+n),remove_element:{id:{component:PAGE,element:e}}}));const r=await call(WF,'data_element_tool',wfp('Removes the old homepage variant B blocks so the new vehicle-based blocks can replace them on the sandbox.',a));log('  ',r.t.slice(0,240));}});
   await step('archive',async()=>{const a=OLD_COMP.map((c,n)=>({label:'ar'+n,set_component_metadata:{component_id:c,group:'Archive / Home B v1'}}));const r=await call(WF,'data_component_tool',wfp('Moves the replaced homepage B v1 components into an archive group instead of deleting them.',a));log('  ',r.t.slice(0,240));});
@@ -103,7 +106,7 @@ try{
       const q=await call(WF,'data_element_tool',wfp('Finds the section just inserted so it can be turned into a reusable component.',[{label:'q',query_elements:{queries:[{label:'w',element_id:parent,children_depth:1}]}}]));
       const jq=firstJson(q.t);const kids=jq&&jq.result&&jq.result[0]&&jq.result[0].data&&jq.result[0].data[0].matches[0].children||[];
       const last=kids[kids.length-1];if(!last||last.type==='ComponentInstance')throw new Error('inserted section not found');
-      const t=await call(WF,'data_component_tool',wfp('Turns the inserted section into a reusable component in the Synode Home 2027 group.',[{label:'t',transform_element_to_component:{id:last.id,name:'Home B / '+s.name,group:'Synode Home 2027',replace:true}}]));
+      const t=await call(WF,'data_component_tool',wfp('Turns the inserted section into a reusable component in the Synode Home 2027 group.',[{label:'t',transform_element_to_component:{id:last.id,name:'Home B3 / '+s.name,group:'Synode Home 2027',replace:true}}]));
       log('  component',t.t.slice(0,220));
     });
   }

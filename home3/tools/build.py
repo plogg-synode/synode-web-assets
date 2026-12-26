@@ -13,6 +13,9 @@ for tier in ('hi','lo'):
     b=base64.b64encode(open(os.path.join(R,'assets',f'vehicle-{tier}.bin.gz'),'rb').read()).decode()
     n=-(-len(b)//420000); counts[tier]=n; step=-(-len(b)//n)
     for i in range(n): open(os.path.join(R,'dist',f'veh-{tier}-{i}.txt'),'w').write(b[i*step:(i+1)*step])
+imgs=sorted(f for f in os.listdir(os.path.join(R,'assets','img')) if f.endswith('.webp'))
+for f in imgs: open(os.path.join(R,'dist',f+'.txt'),'w').write(base64.b64encode(open(os.path.join(R,'assets','img',f),'rb').read()).decode())
+xcounts={'images':len(imgs)}
 assert f"VEH_FILES = {{ hi: {counts['hi']}, lo: {counts['lo']} }}" in bundle, ('update VEH_FILES in products.js to', counts)
 hi=base64.b64encode(open(os.path.join(R,'assets','vehicle-hi.bin.gz'),'rb').read()).decode()
 meta=json.dumps({"name":"Synode Webflow Apply V7b","schemaVersion":1,"description":"Synode homepage B preview: SV-4 vehicle in Synode teal (sandbox).","mcpTools":[],"mcpServerNames":[]},indent=2)
@@ -22,9 +25,9 @@ html=('<!doctype html><script type="application/json" id="cowork-artifact-meta">
  '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synode homepage B preview</title>'
  '<style>'+reset+'</style><style>'+rd(S('head.css'))+'</style></head><body>'+nav+
  '<div class="syn-ab" data-ab="b">'+body+'</div><footer class="mock-foot"><b>synode</b><span>Product</span><span>Solutions</span><span>Company</span><span>Resources</span></footer>'
- '<script>window.SYN_VEH_B64="'+hi+'";</script><script>\n'+bundle+'\n</script></body></html>')
+ '<script>window.SYN_VEH_B64="'+hi+'";window.SYN_IMG='+json.dumps({f:'data:image/webp;base64,'+base64.b64encode(open(os.path.join(R,'assets','img',f),'rb').read()).decode() for f in imgs})+';</script><script>\n'+bundle+'\n</script></body></html>')
 open(os.path.join(R,'dist','preview.html'),'w',encoding='utf-8').write(html)
-print('bundle',len(bundle),'preview',len(html),'parts',counts)
+print('bundle',len(bundle),'preview',len(html),'parts',counts,xcounts)
 
 # QA variants: hide sections, zoom out, trigger states (artifact screenshots only show the first viewport)
 import sys
