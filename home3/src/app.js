@@ -219,6 +219,12 @@
     '[data-sn="closing"] .sx-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#0E1A1B;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;border:0;cursor:ew-resize}',
     '[data-sn="closing"] .sx-lab{position:absolute;top:16px;z-index:5;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid #DCE3E1;font:600 12px/1.2 "Inter Tight",system-ui,sans-serif;color:#0E1A1B}',
     '[data-sn="closing"] .sn-compare{touch-action:pan-y;cursor:ew-resize}',
+    /* JS-toggled states (Webflow renames repeated combo classes per block, e.g. is-active-7, so the bundle owns these) */
+    '[data-sn] .sn-app-tab.is-active{background-color:#0E1A1B;color:#fff;border-color:#0E1A1B}',
+    '[data-sn] .sn-studio-panel{display:none}[data-sn] .sn-studio-panel.is-active{display:block}',
+    '[data-sn] .sn-node.is-active{border-color:#0E1A1B}',
+    '[data-sn] .sn-env-tab.is-active{color:#0E1A1B;border-bottom-color:#0E1A1B}',
+    '[data-sn] .sn-env-cap{display:none}[data-sn] .sn-env-cap.is-active{display:block}',
     '@media (prefers-reduced-motion:reduce){[data-sn] *{transition:none!important;animation:none!important}}'
   ].join('\n');
   var st = el('style'); st.id = 'syn-home-v2-css'; st.textContent = CSSTEXT; doc.head.appendChild(st);
@@ -735,6 +741,8 @@
 
   function boot() {
     if (doc.documentElement.classList.contains('ab-a')) return;
+    /* normalize Webflow's renamed state classes (is-active-12 → is-active) so the injected state CSS applies */
+    $$('[data-sn] [class*="is-active-"]').forEach(function (e) { Array.prototype.slice.call(e.classList).forEach(function (c) { if (/^is-active-\d+$/.test(c)) { e.classList.remove(c); e.classList.add('is-active'); } }); });
     var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
     $$('[data-sn]').forEach(function (sec) {
       var f = map[sec.getAttribute('data-sn')]; if (!f || sec.getAttribute('data-sn-ready')) return;

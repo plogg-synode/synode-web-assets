@@ -91,9 +91,9 @@ const wfp=(ctx,actions,extra)=>Object.assign({siteId:SITE,pageId:PAGE,agent_id:'
 async function step(k,fn){if(!want(k))return;st.textContent='running '+k;log('▶ '+k);await fn();state[k]=Date.now();save();log('✓ '+k);}
 try{
   /* ---- GitHub: bundle + source, then the vehicle model parts ---- */
-  await step('gh_src2',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: SV-4 vehicle bundle and source',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
+  await step('gh_src3',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: state classes owned by the bundle',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
   for(let i=0;i<P.veh.length;i++){const f=P.veh[i];await step('gh_veh_'+i,async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: '+f[0],files:[{path:f[0],content:f[1]}]});log('  ',r.t.slice(0,160));});}
-  await step('sha2',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
+  await step('sha3',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
   /* ---- Webflow: clear variant B, archive v1 components ---- */
   await step('clear',async()=>{for(let i=0;i<OLD_INST.length;i+=5){const a=OLD_INST.slice(i,i+5).map((e,n)=>({label:'rm'+(i+n),remove_element:{id:{component:PAGE,element:e}}}));const r=await call(WF,'data_element_tool',wfp('Removes the old homepage variant B blocks so the new vehicle-based blocks can replace them on the sandbox.',a));log('  ',r.t.slice(0,240));}});
   await step('archive',async()=>{const a=OLD_COMP.map((c,n)=>({label:'ar'+n,set_component_metadata:{component_id:c,group:'Archive / Home B v1'}}));const r=await call(WF,'data_component_tool',wfp('Moves the replaced homepage B v1 components into an archive group instead of deleting them.',a));log('  ',r.t.slice(0,240));});
@@ -120,7 +120,7 @@ try{
     log('  ',m.t.slice(0,240));
   });
   /* ---- Webflow: head code points at the new bundle ---- */
-  await step('head',async()=>{
+  await step('head3',async()=>{
     const sha=state.SHA;if(!sha)throw new Error('no SHA yet');
     const base='https://cdn.jsdelivr.net/gh/plogg-synode/synode-web-assets@'+sha+'/home3/';
     const code='<style>html:not(.ab-b) [data-ab="b"],html.ab-b [data-ab="a"]{display:none!important}</style>\n<script>\n/* Synode homepage A/B test "home_2027": A = current homepage, B = new homepage (v3, SV-4 vehicle). 50/50, sticky 90 days. Force with ?ab=a or ?ab=b */\n(function(){\n  var d=document.documentElement,K=\'syn_ab_home\',v,q=location.search.match(/[?&]ab=(a|b)(?:&|$)/),c=document.cookie.match(/(?:^|; )syn_ab_home=(a|b)/);\n  v=q?q[1]:c?c[1]:(Math.random()<0.5?\'a\':\'b\');\n  document.cookie=K+\'=\'+v+\';path=/;max-age=7776000;SameSite=Lax\';\n  d.classList.add(\'ab-\'+v);d.setAttribute(\'data-ab\',v);\n  try{var u=new URL(location.href);if(u.searchParams.get(\'v\')!==v){u.searchParams.set(\'v\',v);u.searchParams.delete(\'ab\');history.replaceState(history.state,\'\',u.toString());}}catch(e){}\n  var L=window.dataLayer=window.dataLayer||[];L.push({event:\'ab_assign\',ab_test:\'home_2027\',ab_variant:v});\n  document.addEventListener(\'click\',function(e){\n    var a=e.target.closest&&e.target.closest(\'a[href]\');if(!a)return;var h=a.getAttribute(\'href\')||\'\';\n    if(!/app\\.synode\\.ai|book-a-demo|\\/pricing/.test(h))return;\n    L.push({event:\'ab_cta\',ab_test:\'home_2027\',ab_variant:v,cta_href:h});\n    try{var t=new URL(a.href,location.href);if(!t.searchParams.has(\'ab\')){t.searchParams.set(\'ab\',\'home-\'+v);a.href=t.toString();}}catch(err){}\n  },true);\n  if(v===\'b\'){window.SYN_ASSET_BASE=\''+base+'\';var s=document.createElement(\'script\');s.src=\''+base+'synode-home.min.js\';s.defer=true;document.head.appendChild(s);}\n})();\n<\/script>\n';
@@ -128,7 +128,7 @@ try{
     log('  ',r.t.slice(0,240));
   });
   /* ---- publish staging ---- */
-  await step('publish',async()=>{const r=await call(WF,'data_publish_tool',{agent_id:'synode-claude',context:'Publishes the sandbox site so the new homepage B is visible on the staging domain.',actions:[{label:'pub',publish_site:{site_id:SITE,publishToWebflowSubdomain:true}}]});log('  ',r.t.slice(0,400));});
+  await step('publish3',async()=>{const r=await call(WF,'data_publish_tool',{agent_id:'synode-claude',context:'Publishes the sandbox site so the new homepage B is visible on the staging domain.',actions:[{label:'pub',publish_site:{site_id:SITE,publishToWebflowSubdomain:true}}]});log('  ',r.t.slice(0,400));});
   st.textContent='DONE · SHA '+(state.SHA||'?');log('DONE',state.SHA);
 }catch(e){st.textContent='STOPPED: '+e.message;log('STOPPED',String(e&&e.stack||e).slice(0,500));}
 })();
