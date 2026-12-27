@@ -124,7 +124,7 @@
   /* ---------- SV-4 off-road SUV: packed mesh (SYNV v1) ----------
      Layout: 'SYNV' | u32 json length | json {min, ext, parts:[{id, anchor, ex, geos:[{m, nv, ni, ne, b, p, n, o, i, e}]}]} | blob.
      Positions u16 (quantized to min/ext), normals and outline normals i8, indices and edge pairs u16 or u32. */
-  var VEH = null, VEH_FILES = { hi: 4, lo: 3 };
+  var VEH = null, VEH_FILES = { hi: 5, lo: 3 };
   function parseSynv(buf) {
     var dv = new DataView(buf);
     if (dv.getUint32(0, true) !== 0x564e5953) throw new Error('bad vehicle data');

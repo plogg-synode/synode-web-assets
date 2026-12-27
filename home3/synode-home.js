@@ -785,7 +785,7 @@
   /* ---------- SV-4 off-road SUV: packed mesh (SYNV v1) ----------
      Layout: 'SYNV' | u32 json length | json {min, ext, parts:[{id, anchor, ex, geos:[{m, nv, ni, ne, b, p, n, o, i, e}]}]} | blob.
      Positions u16 (quantized to min/ext), normals and outline normals i8, indices and edge pairs u16 or u32. */
-  var VEH = null, VEH_FILES = { hi: 4, lo: 3 };
+  var VEH = null, VEH_FILES = { hi: 5, lo: 3 };
   function parseSynv(buf) {
     var dv = new DataView(buf);
     if (dv.getUint32(0, true) !== 0x564e5953) throw new Error('bad vehicle data');
@@ -884,7 +884,7 @@
     bumperR: [['Rear bumper', 'Pare-chocs arrière'], 'RB-210', 'A', ['Steel', 'Acier'], 4],
     wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-33', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
     brakes: [['Brake system', 'Système de freinage'], 'BR-350', 'A', ['Cast iron, steel', 'Fonte, acier'], 5],
-    susp: [['Suspension', 'Suspension'], 'SU-500', 'B', ['Steel', 'Acier'], 5],
+    susp: [['Axles and suspension', 'Essieux et suspension'], 'AX-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
     interior: [['Interior and seats', 'Habitacle et sièges'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
     tail: [['Tailgate and lamps', 'Hayon et feux arrière'], 'TG-700', 'A', ['Steel, polymer', 'Acier, polymère'], 4]
   };
@@ -902,8 +902,8 @@
     tasks: {
       assembly: { parts: ['body', 'doors', 'roof', 'hood', 'bumperF', 'wheels', 'interior'], out: ['Assembly instructions, 14 steps', 'Instructions d’assemblage, 14 étapes'] },
       training: { parts: ['wheels', 'brakes', 'front', 'tail', 'doors'], out: ['Dealer lesson, 6 checks', 'Leçon concessionnaire, 6 vérifications'] },
-      parts: { parts: ['brakes', 'wheels', 'front', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
-      trouble: { parts: ['brakes', 'wheels', 'susp'], out: ['Article: brake pedal feels soft', 'Article : la pédale de frein est molle'] }
+      parts: { parts: ['brakes', 'wheels', 'susp', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
+      trouble: { parts: ['susp', 'wheels'], out: ['Article: clunk from the rear axle', 'Article : claquement à l’essieu arrière'] }
     }
   };
 
@@ -917,7 +917,7 @@
       [['Refit and torque', 'Remonter et serrer'], ['Refit in reverse order. Torque the rear section bolts to 12 N·m.', 'Remonter dans l’ordre inverse. Serrer les boulons de la partie arrière à 12 N·m.'], ['roof', 'body'], 0]
     ],
     stepOf: ['Step {i} of {n}', 'Étape {i} sur {n}'], prev: ['Previous', 'Précédente'], next: ['Next step', 'Étape suivante'], restart: ['Start again', 'Recommencer'],
-    article: { t: ['Brake pedal feels soft', 'La pédale de frein est molle'], p: ['Usually air in the brake lines or worn pads. Bleed the system first, then check the pads and the fluid level.', 'Le plus souvent de l’air dans les conduites ou des plaquettes usées. Purgez d’abord le circuit, puis vérifiez les plaquettes et le niveau de liquide.'], parts: ['brakes', 'wheels'] },
+    article: { t: ['Clunk from the rear axle', 'Claquement à l’essieu arrière'], p: ['Usually a worn track bar bushing or loose U-bolts. Check the track bar first, then torque the U-bolts to 135 N·m.', 'Le plus souvent une bague de barre Panhard usée ou des étriers desserrés. Vérifiez d’abord la barre, puis serrez les étriers à 135 N·m.'], parts: ['susp', 'wheels'] },
     q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['190 N·m, in a star pattern. Re-check after the first 100 km.', '190 N·m, en étoile. Revérifier après les 100 premiers kilomètres.'], src: ['Service manual SV-4, section 4.3', 'Manuel de service SV-4, section 4.3'],
     ask: ['Ask', 'Demander'], askPart: 'wheels',
     viewer: { explode: ['Explode', 'Vue éclatée'], assemble: ['Assemble', 'Assembler'], drawing: ['Drawing style', 'Style dessin'], shaded: ['Shaded', 'Ombré'], share: ['Copy share link', 'Copier le lien de partage'], copied: ['Link copied', 'Lien copié'], hint: ['Drag to rotate. Click a part to select it.', 'Faites glisser pour faire pivoter. Cliquez sur une pièce pour la sélectionner.'] },
@@ -929,7 +929,7 @@
     custShare: ['Share this configuration', 'Partager cette configuration'],
     more: [
       [['Parts catalog', 'Catalogue de pièces'], ['bumperF', 'wheels', 'front']],
-      [['Inspection checklists', 'Listes d’inspection'], ['brakes', 'susp', 'wheels']],
+      [['Inspection checklists', 'Listes d’inspection'], ['susp', 'brakes', 'wheels']],
       [['Troubleshooting assistant', 'Assistant de dépannage'], ['brakes']],
       [['Your own app, through the API', 'Votre propre application, via l’API'], ['body']]
     ]
@@ -1203,6 +1203,13 @@
     '[data-sn] .sn-node.is-active{border-color:#0E1A1B}',
     '[data-sn] .sn-env-tab.is-active{color:#0E1A1B;border-bottom-color:#0E1A1B}',
     '[data-sn] .sn-env-cap{display:none}[data-sn] .sn-env-cap.is-active{display:block}',
+    /* form */
+    '[data-sn] .sn-input.sx-bad{border-color:#E0846B!important}',
+    '[data-sn] .sx-ferr{margin:8px 0 0;font-size:13px;color:#F2A58E}',
+    '[data-sn] .sn-submit[disabled]{opacity:.6;cursor:wait}',
+    '[data-sn] .sx-done-h{margin:0 0 6px;font-size:22px;font-weight:600;color:#F4F5F2}',
+    '[data-sn] .sx-cal{display:block;width:100%;height:700px;margin-top:16px;border:0;border-radius:12px;background:#fff}',
+    '[data-sn] .sn-form-done a{color:#5FE0C6}',
     '@media (prefers-reduced-motion:reduce){[data-sn] *{transition:none!important;animation:none!important}}'
   ].join('\n');
   var st = el('style'); st.id = 'syn-home-v2-css'; st.textContent = CSSTEXT; doc.head.appendChild(st);
@@ -1675,8 +1682,77 @@
     });
   }
 
+  /* ---------- working-session form → HubSpot Forms API (portal and form from data attributes) ---------- */
+  var MEET = 'https://meetings.hubspot.com/eddine-alimat/synode';
+  function SessionForm(root) {
+    var f = $('[data-sn-form="hubspot"]', root); if (!f || f._sn) return; f._sn = 1;
+    var done = $('[data-sn-form-done]', root), btnS = $('[type="submit"]', f), label = btnS ? btnS.value : '';
+    var portal = f.getAttribute('data-hs-portal'), formId = f.getAttribute('data-hs-form'), started = false;
+    var variant = function () { return doc.documentElement.getAttribute('data-ab') || ''; };
+    whenNear(f, function () { track('syn_form_view', { form: 'session' }); }, '0px');
+    f.addEventListener('focusin', function () { if (!started) { started = true; track('syn_form_start', { form: 'session' }); } });
+    function field(n) { return f.querySelector('[name="' + n + '"]'); }
+    function val(n) { var e = field(n); return e ? String(e.value || '').trim() : ''; }
+    function msg(t) { var m = $('.sx-ferr', f); if (!m) { m = el('p', 'sx-ferr'); m.setAttribute('role', 'alert'); f.appendChild(m); } m.textContent = t; }
+    function post(rows) {
+      var m = doc.cookie.match(/(?:^|;\s*)hubspotutk=([^;]+)/), body = { fields: rows.map(function (x) { return { objectTypeId: '0-1', name: x[0], value: x[1] }; }), context: { pageUri: location.href, pageName: doc.title } };
+      if (m) body.context.hutk = m[1];
+      return fetch('https://api.hsforms.com/submissions/v3/integration/submit/' + encodeURIComponent(portal) + '/' + encodeURIComponent(formId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+    function send(rows) {
+      return post(rows).then(function (r) {
+        if (r.ok) return true;
+        return r.text().then(function (t) {
+          /* the HubSpot form may not define every field: drop rejected ones, keep their values in the message, retry once */
+          var bad = []; t.replace(/fields\.([a-z0-9_]+)/gi, function (x, k) { if (k !== 'email' && bad.indexOf(k) < 0) bad.push(k); return x; });
+          if (r.status === 400 && bad.length) {
+            var extra = rows.filter(function (x) { return bad.indexOf(x[0]) >= 0 && x[0] !== 'message'; }).map(function (x) { return x[0] + ': ' + x[1]; });
+            rows = rows.filter(function (x) { return bad.indexOf(x[0]) < 0; });
+            var mm = rows.filter(function (x) { return x[0] === 'message'; })[0]; if (mm && extra.length) mm[1] += '\n' + extra.join('\n');
+            return post(rows).then(function (r2) { if (!r2.ok) throw new Error('hubspot ' + r2.status); return true; });
+          }
+          throw new Error('hubspot ' + r.status);
+        });
+      });
+    }
+    function submit(ev) {
+      ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      if (f._busy) return;
+      var name = val('name'), email = val('email'), company = val('company'), interest = val('interest') || 'Not specified', bad = [];
+      ['name', 'email', 'company'].forEach(function (n) { var e = field(n); if (e) e.classList.remove('sx-bad'); });
+      if (!name) bad.push('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad.push('email'); if (!company) bad.push('company');
+      if (bad.length) { bad.forEach(function (n) { var e = field(n); if (e) { e.classList.add('sx-bad'); e.setAttribute('aria-invalid', 'true'); } }); field(bad[0]).focus(); msg(bad[0] === 'email' ? 'Please enter your work email.' : 'Please fill in the highlighted fields.'); return; }
+      f._busy = true; if (btnS) { btnS.disabled = true; btnS.value = 'Sending…'; }
+      var parts = name.split(/\s+/), first = parts.shift(), last = parts.join(' ');
+      var rows = [['email', email], ['firstname', first], ['lastname', last], ['company', company],
+        ['message', 'Homepage working session request.\nFirst workflow: ' + interest + '\nHomepage variant: ' + (variant() || 'n/a')]];
+      track('syn_form_submit', { form: 'session', interest: interest });
+      send(rows.filter(function (x) { return x[1]; })).then(function () {
+        track('syn_form_success', { form: 'session', interest: interest });
+        var q = new URLSearchParams({ embed: 'true', firstName: first, lastName: last, email: email });
+        f.style.display = 'none';
+        done.innerHTML = '<p class="sx-done-h">Thanks, ' + esc(first) + '. Pick a time that suits you.</p><p>We will prepare the session around ' + esc(interest.toLowerCase()) + '.</p>';
+        var fr = el('iframe', 'sx-cal'); fr.title = 'Book a time'; fr.loading = 'lazy'; fr.src = MEET + '?' + q.toString(); done.appendChild(fr);
+      }, function (er) {
+        track('syn_form_error', { form: 'session', reason: String(er && er.message || er) });
+        f._busy = false; if (btnS) { btnS.disabled = false; btnS.value = label; }
+        msg(''); var m = $('.sx-ferr', f); m.innerHTML = 'We couldn\'t send your request. <a href="' + MEET + '" target="_blank" rel="noopener">Book a time directly</a>.';
+      });
+    }
+    f.addEventListener('submit', submit, true);
+  }
+  /* ---------- section views (scroll depth by section, for the A/B comparison) ---------- */
+  function sectionViews() {
+    if (!G.IntersectionObserver) return;
+    var seen = {}, io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { if (!e.isIntersecting) return; var k = e.target.getAttribute('data-sn'); if (!seen[k]) { seen[k] = 1; track('syn_section_view', { section: k }); } io.unobserve(e.target); });
+    }, { threshold: 0.15 });
+    $$('[data-sn]').forEach(function (s) { io.observe(s); });
+  }
+
   /* ---------- 12 closing: physical and digital, aligned ---------- */
   function Closing(root) {
+    SessionForm(root);
     var stage = $('[data-sn-compare]', root); if (!stage) return;
     var back = el('div', 'sx-back'), front = el('div', 'sx-front'); stage.appendChild(back); stage.appendChild(front);
     var o = { fit: 0.86, yaw: 0.95, pitch: 0.2, interactive: false, maxDpr: 1.5 };
@@ -1722,6 +1798,7 @@
     /* normalize Webflow's renamed state classes (is-active-12 → is-active) so the injected state CSS applies */
     $$('[data-sn] [class*="is-active-"]').forEach(function (e) { Array.prototype.slice.call(e.classList).forEach(function (c) { if (/^is-active-\d+$/.test(c)) { e.classList.remove(c); e.classList.add('is-active'); } }); });
     var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
+    sectionViews();
     $$('[data-sn]').forEach(function (sec) {
       var f = map[sec.getAttribute('data-sn')]; if (!f || sec.getAttribute('data-sn-ready')) return;
       sec.setAttribute('data-sn-ready', '1');

@@ -33,7 +33,7 @@ def load(path):
                 if pr.get('mode',4)!=4: continue
                 pw=(np.c_[pos,np.ones(len(pos))]@W.T)[:,:3]
                 if np.linalg.det(W[:3,:3])<0: idx=idx.reshape(-1,3)[:,[0,2,1]].reshape(-1)
-                out.append(dict(node=i,name=n.get('name',''),path=pth,mat=j['materials'][pr.get('material',0)]['name'],pos=pw,idx=idx.reshape(-1,3)))
+                out.append(dict(node=i,name=n.get('name',''),path=pth,mat=(j.get('materials') or [{}])[pr.get('material',0)].get('name','mat%d'%pr.get('material',0)),mi=pr.get('material',-1),pos=pw,idx=idx.reshape(-1,3)))
         for c in n.get('children',[]): walk(c,W,pth)
     for r in j['scenes'][j.get('scene',0)]['nodes']: walk(r,np.eye(4),[])
     return j,out

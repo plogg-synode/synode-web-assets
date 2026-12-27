@@ -19,7 +19,7 @@
     bumperR: [['Rear bumper', 'Pare-chocs arrière'], 'RB-210', 'A', ['Steel', 'Acier'], 4],
     wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-33', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
     brakes: [['Brake system', 'Système de freinage'], 'BR-350', 'A', ['Cast iron, steel', 'Fonte, acier'], 5],
-    susp: [['Suspension', 'Suspension'], 'SU-500', 'B', ['Steel', 'Acier'], 5],
+    susp: [['Axles and suspension', 'Essieux et suspension'], 'AX-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
     interior: [['Interior and seats', 'Habitacle et sièges'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
     tail: [['Tailgate and lamps', 'Hayon et feux arrière'], 'TG-700', 'A', ['Steel, polymer', 'Acier, polymère'], 4]
   };
@@ -37,8 +37,8 @@
     tasks: {
       assembly: { parts: ['body', 'doors', 'roof', 'hood', 'bumperF', 'wheels', 'interior'], out: ['Assembly instructions, 14 steps', 'Instructions d’assemblage, 14 étapes'] },
       training: { parts: ['wheels', 'brakes', 'front', 'tail', 'doors'], out: ['Dealer lesson, 6 checks', 'Leçon concessionnaire, 6 vérifications'] },
-      parts: { parts: ['brakes', 'wheels', 'front', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
-      trouble: { parts: ['brakes', 'wheels', 'susp'], out: ['Article: brake pedal feels soft', 'Article : la pédale de frein est molle'] }
+      parts: { parts: ['brakes', 'wheels', 'susp', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
+      trouble: { parts: ['susp', 'wheels'], out: ['Article: clunk from the rear axle', 'Article : claquement à l’essieu arrière'] }
     }
   };
 
@@ -52,7 +52,7 @@
       [['Refit and torque', 'Remonter et serrer'], ['Refit in reverse order. Torque the rear section bolts to 12 N·m.', 'Remonter dans l’ordre inverse. Serrer les boulons de la partie arrière à 12 N·m.'], ['roof', 'body'], 0]
     ],
     stepOf: ['Step {i} of {n}', 'Étape {i} sur {n}'], prev: ['Previous', 'Précédente'], next: ['Next step', 'Étape suivante'], restart: ['Start again', 'Recommencer'],
-    article: { t: ['Brake pedal feels soft', 'La pédale de frein est molle'], p: ['Usually air in the brake lines or worn pads. Bleed the system first, then check the pads and the fluid level.', 'Le plus souvent de l’air dans les conduites ou des plaquettes usées. Purgez d’abord le circuit, puis vérifiez les plaquettes et le niveau de liquide.'], parts: ['brakes', 'wheels'] },
+    article: { t: ['Clunk from the rear axle', 'Claquement à l’essieu arrière'], p: ['Usually a worn track bar bushing or loose U-bolts. Check the track bar first, then torque the U-bolts to 135 N·m.', 'Le plus souvent une bague de barre Panhard usée ou des étriers desserrés. Vérifiez d’abord la barre, puis serrez les étriers à 135 N·m.'], parts: ['susp', 'wheels'] },
     q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['190 N·m, in a star pattern. Re-check after the first 100 km.', '190 N·m, en étoile. Revérifier après les 100 premiers kilomètres.'], src: ['Service manual SV-4, section 4.3', 'Manuel de service SV-4, section 4.3'],
     ask: ['Ask', 'Demander'], askPart: 'wheels',
     viewer: { explode: ['Explode', 'Vue éclatée'], assemble: ['Assemble', 'Assembler'], drawing: ['Drawing style', 'Style dessin'], shaded: ['Shaded', 'Ombré'], share: ['Copy share link', 'Copier le lien de partage'], copied: ['Link copied', 'Lien copié'], hint: ['Drag to rotate. Click a part to select it.', 'Faites glisser pour faire pivoter. Cliquez sur une pièce pour la sélectionner.'] },
@@ -64,7 +64,7 @@
     custShare: ['Share this configuration', 'Partager cette configuration'],
     more: [
       [['Parts catalog', 'Catalogue de pièces'], ['bumperF', 'wheels', 'front']],
-      [['Inspection checklists', 'Listes d’inspection'], ['brakes', 'susp', 'wheels']],
+      [['Inspection checklists', 'Listes d’inspection'], ['susp', 'brakes', 'wheels']],
       [['Troubleshooting assistant', 'Assistant de dépannage'], ['brakes']],
       [['Your own app, through the API', 'Votre propre application, via l’API'], ['body']]
     ]

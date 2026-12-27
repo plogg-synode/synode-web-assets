@@ -1,6 +1,7 @@
 import sys,os,json,struct,subprocess,numpy as np,collections,gzip
 sys.path.insert(0,'/tmp/tools'); import glbload
 SRC=sys.argv[1]; OUT=sys.argv[2]; SCALE_BUDGET=float(sys.argv[3]) if len(sys.argv)>3 else 1.0
+AXLE=sys.argv[4] if len(sys.argv)>4 else None
 j,prims=glbload.load(SRC)
 GROUP={'BRBumperFront_XBumperFrontModelRigidbodyFOR_Bronco_21':'bumperF','BrakeFL_XYWheel_FLWheels':'brakes','WheelsBrakeFR_XYWheel_FR':'brakes','WheelsBrakeRL_XYWheel_RL':'brakes',
  'BumperRear_XBumperRear':'bumperR','Chassis_XZChassis':'body','Doors_XDoors':'doors','Mirrors_XMirrors':'doors','FendersFront_XFendersFront':'body','FendersRear_XFendersRear':'body',
@@ -32,6 +33,7 @@ for p in prims:
         continue
     part=GROUP.get(g)
     if part is None: print('UNMAPPED',g,p['name']); continue
+    if AXLE and g=='Suspension_XSuspension': continue
     if part=='WIN':
         V=P[I]; c=V.mean(1); n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12
         # engine frame: x forward. windshield: front-most band facing forward/up; door glass: side-facing within door span
@@ -41,6 +43,24 @@ for p in prims:
         for sel,pt in ((ws,'body'),(door,'doors'),(rest,'roof')): add(pt,m,P,I[sel])
         continue
     add(part,m,P,I)
+if AXLE:
+    ja,pa=glbload.load(AXLE)
+    AXMAT={'Material.001':'vmetal','Material.003':'vgloss','Material.004':'vdark','Material.010':'vpaint','Material.011':'vgloss','Material.005':'vgloss',
+           'Material.006':'vblack','Material.007':'vdark','Material.008':'vgloss','Material.002':'vrubber','Base_Material.001':'vdark'}
+    KX=0.285/0.448; DZ=0.537-0.419
+    for p in pa:
+        n=p['name']
+        if 'wheel_and_tire' in n or 'CameraTargets' in n or 'Kitbash' in n: continue
+        P=p['pos'].copy(); I=p['idx']; w=P[:,0].max()-P[:,0].min()
+        # x: hub-side pieces move inward as a whole, pieces spanning the axle are compressed along x (their round sections lie in y-z)
+        if w<0.25: P[:,0]+=P[:,0].mean()*(KX-1)
+        elif (np.abs(P[:,0])<0.03).sum()==0:
+            for sg in (P[:,0]>0, P[:,0]<=0):
+                if sg.any(): P[sg,0]+=P[sg,0].mean()*(KX-1)
+        else: P[:,0]*=KX
+        # z: rear axle moves forward to the body's rear axle line (blend for long pieces like the driveshaft)
+        t=np.clip((-P[:,2]-0.2)/0.22,0,1); P[:,2]+=DZ*t
+        add('susp',AXMAT.get(p['mat'],'vdark'),xf(P),I)
 # ---- weld + decimate
 RATIO={'body':0.55,'hood':0.6,'doors':0.5,'roof':0.4,'front':0.3,'bumperF':0.6,'bumperR':0.6,'wheels':0.06,'brakes':0.25,'susp':0.45,'interior':0.22,'tail':0.3}
 RATIO_MAT={('wheels','vtire'):0.32,('wheels','vdark'):0.05,('wheels','vrim'):0.05,('tail','vtire'):0.32}
@@ -100,7 +120,10 @@ for (part,mat),(Ps,Is,_) in buckets.items():
     P=np.concatenate(Ps); I=np.concatenate(Is); P,I=weld(P,I)
     r=RATIO_MAT.get((part,mat),RATIO.get(part,0.5))*SCALE_BUDGET
     tgt=max(min(len(I),40),int(len(I)*r))
-    P2,I2=decimate(P,I,tgt,0 if (part=='wheels' and mat in ('vrim','vdark')) or part=='brakes' else 1)
+    if AXLE and part=='susp':
+        tgt=min(len(I),max(350,int(len(I)*0.006*SCALE_BUDGET))); eps=0.004
+        while len(I)>3*tgt and eps<0.06: P,I=weld(P,I,eps); eps*=1.5
+    P2,I2=decimate(P,I,tgt,0 if (part=='wheels' and mat in ('vrim','vdark')) or part=='brakes' or (AXLE and part=='susp') else 1)
     V=P2[I2]; hh=V[:,:,1].max(1)-V[:,:,1].min(1); ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1)
     I2=I2[~((hh>0.2)&(ar/(hh*hh+1e-9)<0.02))]
     noedge=mat in ('vtire','vint','vlens','vglass','vamber','vlight') or part in ('interior',)
