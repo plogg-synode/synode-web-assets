@@ -1691,7 +1691,8 @@
     var variant = function () { return doc.documentElement.getAttribute('data-ab') || ''; };
     whenNear(f, function () { track('syn_form_view', { form: 'session' }); }, '0px');
     f.addEventListener('focusin', function () { if (!started) { started = true; track('syn_form_start', { form: 'session' }); } });
-    function field(n) { return f.querySelector('[name="' + n + '"]'); }
+    /* Webflow renames inputs on import (name → "field"), so fields are found by their ids first */
+    function field(n) { return doc.getElementById('sn-f-' + n) || f.querySelector('[name="' + n + '"]'); }
     function val(n) { var e = field(n); return e ? String(e.value || '').trim() : ''; }
     function msg(t) { var m = $('.sx-ferr', f); if (!m) { m = el('p', 'sx-ferr'); m.setAttribute('role', 'alert'); f.appendChild(m); } m.textContent = t; }
     function post(rows) {

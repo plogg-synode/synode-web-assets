@@ -41,7 +41,7 @@ data = json.dumps(payload).replace('</', '<\\/')
 page = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Synode deploy runner</title>
 <style>body{font:13px/1.5 ui-monospace,Menlo,monospace;margin:0;padding:20px;background:#0B1416;color:#A9C2BD}h1{font:600 16px system-ui;color:#fff;margin:0 0 10px}
 #st{color:#2ED3B4;font:600 14px system-ui;margin-bottom:10px}#out{white-space:pre-wrap;word-break:break-all}</style></head><body>
-<h1>Synode homepage B v4 deploy (sandbox)</h1><div id="st">starting…</div><div id="out"></div>
+<h1>Synode homepage B v4 fix (sandbox)</h1><div id="st">starting…</div><div id="out"></div>
 <script type="application/json" id="payload">__DATA__</script>
 <script>
 (async function(){
@@ -58,7 +58,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
 const out=document.getElementById('out'),st=document.getElementById('st');
 function log(){const s=[].slice.call(arguments).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ');console.log('[deploy] '+s);out.textContent+=s+'\n';}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const want=k=>(P.steps.indexOf('all')>=0||P.steps.some(s=>k===s||k.indexOf(s+'_')===0))&&!state[k];
+const want=k=>['gh_src5','sha5','head5','publish5'].indexOf(k)>=0&&!state[k];
 async function api(method,path,body){
   const r=await window.cowork.callMcpTool('mcp__Paperclip__paperclipApiRequest',body?{method,path,jsonBody:JSON.stringify(body)}:{method,path});
   const txt=r.structuredContent?JSON.stringify(r.structuredContent):(r.content||[]).map(c=>c.text||'').join('');
@@ -91,9 +91,9 @@ const wfp=(ctx,actions,extra)=>Object.assign({siteId:SITE,pageId:PAGE,agent_id:'
 async function step(k,fn){if(!want(k))return;st.textContent='running '+k;log('▶ '+k);await fn();state[k]=Date.now();save();log('✓ '+k);}
 try{
   /* ---- GitHub: bundle + source, then the vehicle model parts ---- */
-  await step('gh_src2',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: SV-4 vehicle bundle and source',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
+  await step('gh_src5',async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: SV-4 vehicle bundle and source',files:P.src.map(f=>({path:f[0],content:f[1]}))});log('  ',r.t.slice(0,200));});
   for(let i=0;i<P.veh.length;i++){const f=P.veh[i];await step('gh_veh_'+i,async()=>{const r=await call(GH,'push_files',{owner:'plogg-synode',repo:'synode-web-assets',branch:'main',message:'Homepage B v3: '+f[0],files:[{path:f[0],content:f[1]}]});log('  ',r.t.slice(0,160));});}
-  await step('sha2',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
+  await step('sha5',async()=>{const r=await call(GH,'list_commits',{owner:'plogg-synode',repo:'synode-web-assets',perPage:1});const m=/"sha":"([0-9a-f]{40})"/.exec(r.t);if(!m)throw new Error('no sha');state.SHA=m[1];log('  SHA',m[1]);});
   /* ---- Webflow: clear variant B, archive v1 components ---- */
   await step('backup',async()=>{const r=await call(WF,'data_site_backups_tool',{agent_id:'synode-claude',context:'Backs up the sandbox site before homepage variant B is replaced with version 4.',actions:[{label:'bk',create_site_backup:{site_id:SITE,description:'Before homepage B v4 (Dec 26 2026)'}}]});log('  ',r.t.slice(0,240));});
   await step('clear',async()=>{
@@ -132,7 +132,7 @@ try{
     log('  ',m.t.slice(0,240));
   });
   /* ---- Webflow: head code points at the new bundle ---- */
-  await step('head',async()=>{
+  await step('head5',async()=>{
     const sha=state.SHA;if(!sha)throw new Error('no SHA yet');
     const base='https://cdn.jsdelivr.net/gh/plogg-synode/synode-web-assets@'+sha+'/home3/';
     const code='<style>html:not(.ab-b) [data-ab="b"],html.ab-b [data-ab="a"]{display:none!important}</style>\n<script>\n/* Synode homepage A/B test "home_2027": A = current homepage, B = new homepage (v3, SV-4 vehicle). 50/50, sticky 90 days. Force with ?ab=a or ?ab=b */\n(function(){\n  var d=document.documentElement,K=\'syn_ab_home\',v,q=location.search.match(/[?&]ab=(a|b)(?:&|$)/),c=document.cookie.match(/(?:^|; )syn_ab_home=(a|b)/);\n  v=q?q[1]:c?c[1]:(Math.random()<0.5?\'a\':\'b\');\n  document.cookie=K+\'=\'+v+\';path=/;max-age=7776000;SameSite=Lax\';\n  d.classList.add(\'ab-\'+v);d.setAttribute(\'data-ab\',v);\n  try{var u=new URL(location.href);if(u.searchParams.get(\'v\')!==v){u.searchParams.set(\'v\',v);u.searchParams.delete(\'ab\');history.replaceState(history.state,\'\',u.toString());}}catch(e){}\n  var L=window.dataLayer=window.dataLayer||[];L.push({event:\'ab_assign\',ab_test:\'home_2027\',ab_variant:v});\n  document.addEventListener(\'click\',function(e){\n    var a=e.target.closest&&e.target.closest(\'a[href]\');if(!a)return;var h=a.getAttribute(\'href\')||\'\';\n    if(!/app\\.synode\\.ai|book-a-demo|\\/pricing/.test(h))return;\n    L.push({event:\'ab_cta\',ab_test:\'home_2027\',ab_variant:v,cta_href:h});\n    try{var t=new URL(a.href,location.href);if(!t.searchParams.has(\'ab\')){t.searchParams.set(\'ab\',\'home-\'+v);a.href=t.toString();}}catch(err){}\n  },true);\n  if(v===\'b\'){window.SYN_ASSET_BASE=\''+base+'\';var s=document.createElement(\'script\');s.src=\''+base+'synode-home.min.js\';s.defer=true;document.head.appendChild(s);}\n})();\n<\/script>\n';
@@ -141,7 +141,7 @@ try{
   });
   await step('seo',async()=>{const r=await call(WF,'data_pages_write_tool',{agent_id:'synode-claude',context:'Sets the homepage SEO title, description, Open Graph text and structured data for tracking search performance.',actions:[{label:'seo',bulk_update_pages:{site_id:SITE,pages:[{id:PAGE,seo:{title:P.seoT,description:P.seoD},openGraph:{title:P.seoT,description:P.seoD,titleCopied:false,descriptionCopied:false},jsonLdSchema:P.ld}]}}]});log('  ',r.t.slice(0,300));});
   /* ---- publish staging ---- */
-  await step('publish',async()=>{const r=await call(WF,'data_publish_tool',{agent_id:'synode-claude',context:'Publishes the sandbox site so the new homepage B is visible on the staging domain.',actions:[{label:'pub',publish_site:{site_id:SITE,publishToWebflowSubdomain:true}}]});log('  ',r.t.slice(0,400));});
+  await step('publish5',async()=>{const r=await call(WF,'data_publish_tool',{agent_id:'synode-claude',context:'Publishes the sandbox site so the new homepage B is visible on the staging domain.',actions:[{label:'pub',publish_site:{site_id:SITE,publishToWebflowSubdomain:true}}]});log('  ',r.t.slice(0,400));});
   st.textContent='DONE · SHA '+(state.SHA||'?');log('DONE',state.SHA);
 }catch(e){st.textContent='STOPPED: '+e.message;log('STOPPED',String(e&&e.stack||e).slice(0,500));}
 })();
