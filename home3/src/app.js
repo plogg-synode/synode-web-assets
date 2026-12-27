@@ -232,6 +232,20 @@
     '[data-sn] .sx-done-h{margin:0 0 6px;font-size:22px;font-weight:600;color:#F4F5F2}',
     '[data-sn] .sx-cal{display:block;width:100%;height:700px;margin-top:16px;border:0;border-radius:12px;background:#fff}',
     '[data-sn] .sn-form-done a{color:#5FE0C6}',
+    /* build on Synode */
+    '[data-sn="platform"] .sn-plat-tab.is-active{background-color:#1B3133;color:#F4F5F2}',
+    '[data-sn="platform"] .sn-code{min-height:420px}',
+    '.sx-cl{display:flex;flex-direction:column;grid-row-gap:3px;margin:0 0 14px;animation:sxCl .35s ease both}',
+    '.sx-ck{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#6F8784}',
+    '.sx-ct{color:#E6ECEA;white-space:normal}',
+    '.sx-cl.is-call .sx-ct{color:#7FE3CF}',
+    '.sx-cl.is-ret .sx-ct{color:#B9CFCA}',
+    '.sx-pre{overflow-x:auto;animation:sxCl .35s ease both}',
+    '.sx-pl{display:block;white-space:pre;color:#CFE0DC}',
+    '.sx-pl.is-req{color:#7FE3CF}',
+    '.sx-pl.is-hook{color:#A7F0E0;margin-top:2px}',
+    '.sx-cnote{margin:16px 0 0;font:400 14px/1.5 "Inter Tight",system-ui,sans-serif;color:#A9C2BD}',
+    '@keyframes sxCl{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
     '@media (prefers-reduced-motion:reduce){[data-sn] *{transition:none!important;animation:none!important}}'
   ].join('\n');
   var st = el('style'); st.id = 'syn-home-v2-css'; st.textContent = CSSTEXT; doc.head.appendChild(st);
@@ -245,7 +259,7 @@
     if (!v) return;
     v.canvas.style.opacity = '0'; v.canvas.style.transition = 'opacity .6s ease';
     v.on('frame', function first() { if (v._shown) return; v._shown = true; requestAnimationFrame(function () { v.canvas.style.opacity = '1'; setTimeout(function () { stage.style.backgroundImage = 'none'; }, 700); }); });
-    v.setModel(P.get(PRODUCT));
+    v.setModel(P.get(PRODUCT)); v.xrayIds = D.shell;
     root.classList.add('sx-js');
     var ns = 'http://www.w3.org/2000/svg', ov = el('div', 'sx-ov'), svg = doc.createElementNS(ns, 'svg'); ov.appendChild(svg); pin.appendChild(ov);
     ov.style.zIndex = 3;
@@ -316,11 +330,13 @@
       if (Math.abs(p - last) < 0.0005) return; last = p;
       var n = p < 0.1 ? 0 : p < 0.33 ? 1 : p < 0.58 ? 2 : 3;
       if (n !== step) { step = n; setStep(n); track('syn_hero_step', { step: n }); }
-      v.shade = v.tShade = 1 - sm(0.34, 0.52, p);
-      v.exT = v.exTarget = 0.45 * sm(0.4, 0.58, p) - 0.2 * sm(0.62, 0.8, p);
-      v.tYaw = 0.95 - 0.55 * sm(0.08, 0.7, p); v.tPitch = 0.2 + 0.1 * sm(0.3, 0.7, p); v.tZoom = 1 + 0.06 * sm(0.55, 0.8, p);
+      /* 1: assembly as a CAD drawing, 2: shaded again with the outer shell see-through (engine layer), 3: knowledge pins */
+      v.shade = v.tShade = 1 - sm(0.12, 0.26, p) + sm(0.34, 0.44, p);
+      v.xray = v.tXray = sm(0.38, 0.5, p) - sm(0.62, 0.72, p);
+      v.partTint = v.xray > 0.01 ? { engine: 0.5 * v.xray } : null;
+      v.tYaw = 0.95 - 0.55 * sm(0.08, 0.7, p); v.tPitch = 0.2 + 0.12 * sm(0.3, 0.55, p) - 0.04 * sm(0.62, 0.8, p); v.tZoom = 1 + 0.06 * sm(0.55, 0.8, p);
       v.userTouched = true;
-      setPins(Math.floor(sm(0.6, 0.86, p) * (pins.length + 0.999)));
+      setPins(Math.floor(sm(0.66, 0.9, p) * (pins.length + 0.999)));
       v.kick();
     }
     function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
@@ -394,7 +410,8 @@
     function sel(id) {
       id = pid(id);
       items.forEach(function (i) { i.classList.toggle('sx-on', i.getAttribute('data-sn-part') === id); });
-      if (cad) cad.select(id, true); if (syn) syn.select(id, true);
+      var inner = D.inner.indexOf(id) >= 0;
+      [cad, syn].forEach(function (v) { if (!v) return; v.select(id, true); v.xrayIds = D.shell; v.tXray = inner ? 1 : 0; v.kick(); });
       var p = D.parts[id];
       if (!props) return;
       if (!p) { props.innerHTML = '<p class="sx-hint">' + esc(t(D.ui.pick)) + '</p>'; return; }
@@ -404,7 +421,7 @@
     }
     items.forEach(function (i) { btn(i, function () { sel(i.getAttribute('data-sn-part')); track('syn_eng_select', { part: i.getAttribute('data-sn-part') }); }); });
     [cad, syn].forEach(function (v) { if (v) v.on('pick', function (r) { if (r.id) sel(r.id); }); });
-    sel('doors');
+    sel('engine');
   }
 
   /* ---------- 04 Synode AI ---------- */
@@ -500,7 +517,7 @@
     var stepI = 0, app = 'instructions', SD = D.studio;
     function ui(k) { return $('[data-sn-ui="' + k + '"]', root); }
     function a(label, cls) { var x = el('a', 'sx-b ' + (cls || ''), esc(label)); x.href = '#'; x.setAttribute('role', 'button'); return x; }
-    function resetView() { if (!v) return; v.hidden = {}; v.setGhost(null); v.select(null, true); v.easeExplode(false); v.setStyle('shaded'); }
+    function resetView() { if (!v) return; v.hidden = {}; v.tXray = 0; v.setGhost(null); v.select(null, true); v.easeExplode(false); v.setStyle('shaded'); }
     function renderStep() {
       var u = ui('instructions'), s = SD.steps[stepI], n = SD.steps.length;
       u.innerHTML = '<p class="sx-step-k">' + esc(fmt(t(SD.stepOf), { i: stepI + 1, n: n })) + '</p><div class="sx-bar"><i style="width:' + Math.round((stepI + 1) / n * 100) + '%"></i></div><h4 class="sx-step-h">' + esc(t(s[0])) + '</h4><p class="sx-step-p">' + esc(t(s[1])) + '</p><div class="sx-btns"></div>';
@@ -560,7 +577,7 @@
       app = k;
       $$('[data-sn-panel]', root).forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-sn-panel') === k); });
       var tab = $('[data-sn-app="' + k + '"]', root);
-      chip.textContent = (tab ? tab.childNodes[0].textContent.trim() : k) + ', SV-4';
+      chip.textContent = (tab ? tab.childNodes[0].textContent.trim() : k) + ', ' + D.product.name;
       resetView();
       if (k === 'instructions') renderStep();
       else if (!built[k] && builders[k]) { builders[k](ui(k)); built[k] = 1; }
@@ -692,6 +709,35 @@
     });
   }
 
+
+  /* ---------- build on Synode: an agent, the API and an embed reading the same product data ---------- */
+  function Platform(root) {
+    var code = $('[data-sn-code]', root), stage = $('[data-sn-viewer="platform"]', root); if (!code) return;
+    var v = stage ? viewer(stage, { fit: 0.84, yaw: 0.62, pitch: 0.26, hover: false, dark: true, grid: false, maxDpr: 1.5 }) : null;
+    if (v) { v.setModel(P.get(PRODUCT)); v.xrayIds = D.shell; }
+    root.classList.add('sx-js');
+    var PD = D.platform, timers = [];
+    function line(cls, k, txt) { var p = el('p', 'sx-cl ' + cls); if (k) p.appendChild(el('span', 'sx-ck', esc(k))); p.appendChild(el('span', 'sx-ct', esc(txt))); return p; }
+    function focus(part) { if (!v) return; v.select(part, true); v.tXray = 1; v.kick(); }
+    function show(k) {
+      timers.forEach(clearTimeout); timers = [];
+      var d = PD[k]; if (!d) return; code.innerHTML = '';
+      if (v) { v.select(null, true); v.tXray = 0; v.kick(); }
+      if (d.lines) {
+        d.lines.forEach(function (L, i) { timers.push(later(function () { code.appendChild(line('is-' + L[0], t(L[1]), t(L[2]))); if (i === 2) focus(d.part); }, i * 700)); });
+      } else {
+        var pre = el('div', 'sx-pre');
+        d.code.forEach(function (c) { pre.appendChild(el('span', 'sx-pl' + (/^webhook/.test(c) ? ' is-hook' : /^(GET|<)/.test(c) ? ' is-req' : ''), c ? esc(c) : '&nbsp;')); });
+        code.appendChild(pre);
+        if (d.note) code.appendChild(el('p', 'sx-cnote', esc(t(d.note))));
+        timers.push(later(function () { focus(d.part); }, 300));
+      }
+      track('syn_platform_tab', { tab: k });
+    }
+    group($$('[data-sn-plat]', root), function (b) { show(b.getAttribute('data-sn-plat')); });
+    whenNear(code, function () { show('agent'); }, '-15% 0px');
+  }
+
   /* ---------- 10 industries: pre-rendered product images; procedural products render on the fly ---------- */
   function Industries(root) {
     $$('[data-sn-img],[data-sn-thumb]', root).forEach(function (e) {
@@ -820,7 +866,7 @@
     if (doc.documentElement.classList.contains('ab-a')) return;
     /* normalize Webflow's renamed state classes (is-active-12 → is-active) so the injected state CSS applies */
     $$('[data-sn] [class*="is-active-"]').forEach(function (e) { Array.prototype.slice.call(e.classList).forEach(function (c) { if (/^is-active-\d+$/.test(c)) { e.classList.remove(c); e.classList.add('is-active'); } }); });
-    var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
+    var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, platform: Platform, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
     sectionViews();
     $$('[data-sn]').forEach(function (sec) {
       var f = map[sec.getAttribute('data-sn')]; if (!f || sec.getAttribute('data-sn-ready')) return;

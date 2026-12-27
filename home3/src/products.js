@@ -121,10 +121,10 @@
     return m.finish();
   }
 
-  /* ---------- SV-4 off-road SUV: packed mesh (SYNV v1) ----------
+  /* ---------- UT-4 utility vehicle: packed mesh (SYNV v1), engine EN-450 as an inner layer ----------
      Layout: 'SYNV' | u32 json length | json {min, ext, parts:[{id, anchor, ex, geos:[{m, nv, ni, ne, b, p, n, o, i, e}]}]} | blob.
      Positions u16 (quantized to min/ext), normals and outline normals i8, indices and edge pairs u16 or u32. */
-  var VEH = null, VEH_FILES = { hi: 5, lo: 3 };
+  var VEH = null, VEH_FILES = { hi: 4, lo: 3 };
   function parseSynv(buf) {
     var dv = new DataView(buf);
     if (dv.getUint32(0, true) !== 0x564e5953) throw new Error('bad vehicle data');
@@ -165,20 +165,20 @@
       .then(function (parts) { return gunzip(b64(parts.join(''))); }).then(parseSynv);
   }
   function vehicle(rev) {
-    var m = new S.Model('SV-4 off-road SUV');
+    var m = new S.Model('UT-4 utility vehicle');
     VEH.forEach(function (vp) {
       var p = m.part(vp.id, { label: vp.id, anchor: vp.anchor.slice(), ex: vp.ex.slice() });
       for (var k in vp.geos) p.geos[k] = vp.geos[k];
     });
     if (rev === 'C') {
-      /* revision C: FB-210 winch-ready bumper (winch body, drum and fairlead added in front) */
-      var bp = m.map.bumperF, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      /* revision C: FB-210 winch-ready bumper (winch body, drum and fairlead added in front of the bumper) */
+      var bp = m.map.front, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
       for (var k in bp.geos) { var a = bp.geos[k].p; for (var i = 0; i < a.length; i += 3) for (var j = 0; j < 3; j++) { if (a[i + j] < mn[j]) mn[j] = a[i + j]; if (a[i + j] > mx[j]) mx[j] = a[i + j]; } }
-      var cy = (mn[1] + mx[1]) / 2 + 0.03, fx = mx[0];
-      m.put('bumperF', 'deep', box(0.16, 0.15, 0.5), T(fx - 0.02, cy, 0));
-      m.put('bumperF', 'metal', cyl(0.06, 0.56, 28), X(T(fx + 0.02, cy, 0), RX(PI / 2)));
-      m.put('bumperF', 'metal', box(0.025, 0.07, 0.22), T(fx + 0.075, cy, 0));
-      m.put('bumperF', 'deep', box(0.05, 0.05, 0.62), T(fx + 0.04, cy - 0.11, 0));
+      var cy = mn[1] + 0.21, fx = mx[0];
+      m.put('front', 'deep', box(0.13, 0.12, 0.38), T(fx + 0.03, cy, 0));
+      m.put('front', 'metal', cyl(0.045, 0.42, 24), X(T(fx + 0.07, cy, 0), RX(PI / 2)));
+      m.put('front', 'metal', box(0.022, 0.06, 0.18), T(fx + 0.115, cy, 0));
+      m.put('front', 'deep', box(0.04, 0.04, 0.5), T(fx + 0.06, cy - 0.085, 0));
     }
     return m.finish();
   }

@@ -1,4 +1,4 @@
-/* Synode homepage demo data. The SV-4 name, part numbers, documents and figures are fictional. [en, fr] pairs. */
+/* Synode homepage demo data. The UT-4 name, part numbers, documents and figures are fictional. [en, fr] pairs. */
 (function (G) {
   'use strict';
   var D = {};
@@ -8,64 +8,68 @@
     sources: ['Sources', 'Sources'], physical: ['Physical product', 'Produit physique'], digital: ['Digital product', 'Produit numérique'],
     compare: ['Compare physical and digital', 'Comparer le physique et le numérique'], fallback: ['3D preview is not available on this device.', 'L’aperçu 3D n’est pas disponible sur cet appareil.']
   };
+  D.product = { name: 'UT-4', full: ['UT-4 utility vehicle', 'Véhicule utilitaire UT-4'], parts: '1,240' };
   /* id: [name, part number, revision, material, linked content count] */
   D.parts = {
-    body: [['Body shell', 'Caisse'], 'BD-410', 'C', ['Steel, aluminum', 'Acier, aluminium'], 8],
-    hood: [['Hood', 'Capot'], 'HD-120', 'B', ['Aluminum', 'Aluminium'], 3],
-    doors: [['Doors and mirrors', 'Portes et rétroviseurs'], 'DR-230', 'B', ['Aluminum, glass', 'Aluminium, verre'], 6],
-    roof: [['Removable hard top', 'Toit rigide amovible'], 'HT-300', 'B', ['Composite, glass', 'Composite, verre'], 9],
-    front: [['Grille and headlamps', 'Calandre et phares'], 'GL-140', 'A', ['Polymer, LED', 'Polymère, DEL'], 4],
-    bumperF: [['Front bumper', 'Pare-chocs avant'], 'FB-200', 'B', ['Steel', 'Acier'], 12],
-    bumperR: [['Rear bumper', 'Pare-chocs arrière'], 'RB-210', 'A', ['Steel', 'Acier'], 4],
-    wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-33', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
+    body: [['Body panels and floor', 'Carrosserie et plancher'], 'BD-410', 'C', ['Polymer, steel', 'Polymère, acier'], 8],
+    hood: [['Hood', 'Capot'], 'HD-120', 'B', ['Polymer', 'Polymère'], 3],
+    front: [['Front bumper and lamps', 'Pare-chocs avant et phares'], 'FB-200', 'B', ['Steel, LED', 'Acier, DEL'], 12],
+    cage: [['Roll cage (ROPS)', 'Arceau de sécurité'], 'RC-300', 'B', ['Tubular steel', 'Acier tubulaire'], 9],
+    bed: [['Cargo box and tail lamps', 'Benne et feux arrière'], 'CB-700', 'A', ['Steel, polymer', 'Acier, polymère'], 6],
+    frame: [['Chassis frame', 'Châssis'], 'CH-100', 'C', ['Steel', 'Acier'], 5],
+    wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-27', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
     brakes: [['Brake system', 'Système de freinage'], 'BR-350', 'A', ['Cast iron, steel', 'Fonte, acier'], 5],
-    susp: [['Axles and suspension', 'Essieux et suspension'], 'AX-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
-    interior: [['Interior and seats', 'Habitacle et sièges'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
-    tail: [['Tailgate and lamps', 'Hayon et feux arrière'], 'TG-700', 'A', ['Steel, polymer', 'Acier, polymère'], 4]
+    susp: [['Suspension', 'Suspension'], 'SU-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
+    interior: [['Seats and controls', 'Sièges et commandes'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
+    engine: [['Engine and exhaust', 'Moteur et échappement'], 'EN-450', 'B', ['Aluminum, steel', 'Aluminium, acier'], 11]
   };
   D.alias = {};
+  /* outer parts that turn see-through to show the engine layer */
+  D.shell = ['body', 'hood', 'front', 'cage', 'bed', 'interior'];
+  /* inner layers: selecting one turns the shell see-through */
+  D.inner = ['engine', 'frame'];
 
   D.better = { scrapRot: [-7, 4, -3, 8, -5, 6, -9, 3] };
 
   D.ai = {
-    typing: ['Prepare this product for manufacturing, training and aftermarket support.', 'Prépare ce produit pour la fabrication, la formation et le service après-vente.'],
+    typing: ['Prepare this product for manufacturing, operator training and service.', 'Prépare ce produit pour la fabrication, la formation des opérateurs et le service.'],
     run: ['Run', 'Lancer'], again: ['Run again', 'Relancer'], generate: ['Draft the selected tasks', 'Rédiger les tâches choisies'],
     status: { draft: ['Draft ready', 'Brouillon prêt'], approved: ['Approved', 'Approuvé'], writing: ['Drafting…', 'Rédaction…'], skipped: ['Not selected', 'Non retenue'] },
     approve: ['Approve', 'Approuver'], approveAll: ['Approve all drafts', 'Approuver tous les brouillons'], edit: ['Open draft', 'Ouvrir le brouillon'],
     done: ['Approved drafts are published to revision B. Nothing ships without a review.', 'Les brouillons approuvés sont publiés dans la révision B. Rien n’est publié sans révision.'],
     pickFirst: ['Keep at least one task.', 'Gardez au moins une tâche.'],
     tasks: {
-      assembly: { parts: ['body', 'doors', 'roof', 'hood', 'bumperF', 'wheels', 'interior'], out: ['Assembly instructions, 14 steps', 'Instructions d’assemblage, 14 étapes'] },
-      training: { parts: ['wheels', 'brakes', 'front', 'tail', 'doors'], out: ['Dealer lesson, 6 checks', 'Leçon concessionnaire, 6 vérifications'] },
-      parts: { parts: ['brakes', 'wheels', 'susp', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
-      trouble: { parts: ['susp', 'wheels'], out: ['Article: clunk from the rear axle', 'Article : claquement à l’essieu arrière'] }
+      assembly: { parts: ['frame', 'engine', 'body', 'cage', 'bed', 'wheels', 'interior'], out: ['Assembly instructions, 16 steps', 'Instructions d’assemblage, 16 étapes'] },
+      training: { parts: ['interior', 'cage', 'brakes', 'wheels'], out: ['Operator lesson, 6 checks', 'Leçon opérateur, 6 vérifications'] },
+      parts: { parts: ['engine', 'brakes', 'wheels', 'susp'], out: ['Wear parts list, 11 items', 'Liste de pièces d’usure, 11 éléments'] },
+      trouble: { parts: ['engine'], out: ['Article: engine loses power under load', 'Article : le moteur perd de la puissance en charge'] }
     }
   };
 
   D.studio = {
     steps: [
-      [['Open both doors', 'Ouvrir les deux portes'], ['Park on level ground, switch off the vehicle and open both front doors.', 'Stationner sur un sol plat, couper le contact et ouvrir les deux portes avant.'], ['doors'], 0],
-      [['Release the roof latches', 'Libérer les loquets du toit'], ['Turn the six roof latches a quarter turn, starting at the windshield header.', 'Tourner les six loquets du toit d’un quart de tour, en commençant par le haut du pare-brise.'], ['roof'], 0],
-      [['Remove the front panels', 'Retirer les panneaux avant'], ['Lift each front panel up and out, then store it in its bag.', 'Soulever chaque panneau avant vers le haut et vers l’extérieur, puis le ranger dans sa housse.'], ['roof'], 0.5],
-      [['Lift the rear hard top', 'Soulever le toit arrière'], ['With two people, lift the HT-300 rear section straight up and clear of the tailgate.', 'À deux, soulever la partie arrière du HT-300 bien droit pour dégager le hayon.'], ['roof', 'tail'], 0.8],
-      [['Check the seals', 'Vérifier les joints'], ['Inspect the door and roof seals for wear before you refit the panels.', 'Inspecter les joints de porte et de toit avant de remettre les panneaux.'], ['roof', 'doors'], 0.3],
-      [['Refit and torque', 'Remonter et serrer'], ['Refit in reverse order. Torque the rear section bolts to 12 N·m.', 'Remonter dans l’ordre inverse. Serrer les boulons de la partie arrière à 12 N·m.'], ['roof', 'body'], 0]
+      [['Tilt the cargo box', 'Basculer la benne'], ['Park on level ground, switch off the engine and tilt the cargo box until the prop rod locks.', 'Stationner sur un sol plat, couper le moteur et basculer la benne jusqu’au verrouillage de la béquille.'], ['bed'], 0.55],
+      [['Open the engine access', 'Ouvrir l’accès moteur'], ['Remove the four bolts on the engine cover under the box.', 'Retirer les quatre boulons du couvercle moteur sous la benne.'], ['engine', 'bed'], 0.55],
+      [['Remove the air filter', 'Retirer le filtre à air'], ['Release the two airbox clips and lift the AF-12 element straight out.', 'Libérer les deux attaches du boîtier et sortir l’élément AF-12 bien droit.'], ['engine'], 0.3],
+      [['Inspect the housing', 'Inspecter le boîtier'], ['Look for dust past the seal. Wipe the housing with a dry cloth, never compressed air.', 'Chercher de la poussière au-delà du joint. Essuyer le boîtier avec un chiffon sec, jamais à l’air comprimé.'], ['engine'], 0.3],
+      [['Fit the new element', 'Poser l’élément neuf'], ['Seat the new AF-12 evenly and close both clips.', 'Poser l’AF-12 neuf bien à plat et refermer les deux attaches.'], ['engine'], 0.3],
+      [['Close and log it', 'Refermer et consigner'], ['Refit the cover, torque the bolts to 10 N·m, lower the box and record the engine hours.', 'Remonter le couvercle, serrer les boulons à 10 N·m, abaisser la benne et noter les heures moteur.'], ['bed', 'engine'], 0]
     ],
     stepOf: ['Step {i} of {n}', 'Étape {i} sur {n}'], prev: ['Previous', 'Précédente'], next: ['Next step', 'Étape suivante'], restart: ['Start again', 'Recommencer'],
-    article: { t: ['Clunk from the rear axle', 'Claquement à l’essieu arrière'], p: ['Usually a worn track bar bushing or loose U-bolts. Check the track bar first, then torque the U-bolts to 135 N·m.', 'Le plus souvent une bague de barre Panhard usée ou des étriers desserrés. Vérifiez d’abord la barre, puis serrez les étriers à 135 N·m.'], parts: ['susp', 'wheels'] },
-    q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['190 N·m, in a star pattern. Re-check after the first 100 km.', '190 N·m, en étoile. Revérifier après les 100 premiers kilomètres.'], src: ['Service manual SV-4, section 4.3', 'Manuel de service SV-4, section 4.3'],
+    article: { t: ['Engine loses power under load', 'Le moteur perd de la puissance en charge'], p: ['Usually a clogged air filter or a loose intake clamp. Check the AF-12 filter first, then torque the intake clamp to 4 N·m.', 'Le plus souvent un filtre à air colmaté ou un collier d’admission desserré. Vérifiez d’abord le filtre AF-12, puis serrez le collier à 4 N·m.'], parts: ['engine'] },
+    q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['110 N·m, in a star pattern. Re-check after the first 10 hours.', '110 N·m, en étoile. Revérifier après les 10 premières heures.'], src: ['Service manual UT-4, section 4.3', 'Manuel de service UT-4, section 4.3'],
     ask: ['Ask', 'Demander'], askPart: 'wheels',
     viewer: { explode: ['Explode', 'Vue éclatée'], assemble: ['Assemble', 'Assembler'], drawing: ['Drawing style', 'Style dessin'], shaded: ['Shaded', 'Ombré'], share: ['Copy share link', 'Copier le lien de partage'], copied: ['Link copied', 'Lien copié'], hint: ['Drag to rotate. Click a part to select it.', 'Faites glisser pour faire pivoter. Cliquez sur une pièce pour la sélectionner.'] },
     cust: [
-      ['roof', ['Roof', 'Toit'], [['Hard top', 'Toit rigide'], ['Open top', 'Toit ouvert']]],
-      ['doors', ['Doors', 'Portes'], [['Fitted', 'Installées'], ['Removed', 'Retirées']]]
+      ['bed', ['Rear', 'Arrière'], [['Cargo box', 'Benne'], ['Bare chassis', 'Châssis nu']]],
+      ['cage', ['Roll cage', 'Arceau'], [['Fitted', 'Installé'], ['Removed for shipping', 'Retiré pour l’expédition']]]
     ],
     custNote: ['The configuration updates its parts list and guides automatically.', 'La configuration met à jour sa liste de pièces et ses guides automatiquement.'],
     custShare: ['Share this configuration', 'Partager cette configuration'],
     more: [
-      [['Parts catalog', 'Catalogue de pièces'], ['bumperF', 'wheels', 'front']],
+      [['Parts catalog', 'Catalogue de pièces'], ['front', 'wheels', 'engine']],
       [['Inspection checklists', 'Listes d’inspection'], ['susp', 'brakes', 'wheels']],
-      [['Troubleshooting assistant', 'Assistant de dépannage'], ['brakes']],
+      [['Troubleshooting assistant', 'Assistant de dépannage'], ['engine']],
       [['Your own app, through the API', 'Votre propre application, via l’API'], ['body']]
     ]
   };
@@ -84,29 +88,71 @@
   };
 
   D.source = {
-    part: 'bumperF',
+    part: 'front',
     sim: ['Simulate an engineering change', 'Simuler un changement d’ingénierie'], back: ['Show revision B', 'Revenir à la révision B'],
     relB: ['Revision B, released', 'Révision B, diffusée'], wait: ['Revision C, waiting for approval', 'Révision C, en attente d’approbation'], relC: ['Revision C, released', 'Révision C, diffusée'],
     tagB: 'FB-200', tagC: 'FB-210'
   };
 
+  /* Build on Synode: what an app or an agent gets back (illustrative, endpoint and tool names are examples) */
+  D.platform = {
+    agent: {
+      lines: [
+        ['who', ['Technician', 'Technicien'], ['UT-4, serial 0418, loses power under load. What do I check?', 'UT-4, série 0418, perd de la puissance en charge. Que dois-je vérifier ?']],
+        ['call', 'agent → synode', 'find_procedure(product: "UT-4", serial: "0418", symptom: "power loss under load")'],
+        ['ret', 'synode → agent', ['Article KB-112, revision C, approved by service engineering. Part: EN-450 engine, AF-12 air filter.', 'Article KB-112, révision C, approuvé par l’ingénierie service. Pièce : moteur EN-450, filtre à air AF-12.']],
+        ['who', ['Agent', 'Agent'], ['Check the AF-12 air filter first (KB-112, rev C). If it is clean, torque the intake clamp to 4 N·m.', 'Vérifiez d’abord le filtre à air AF-12 (KB-112, rév. C). S’il est propre, serrez le collier d’admission à 4 N·m.']]
+      ],
+      part: 'engine'
+    },
+    api: {
+      code: [
+        'GET /v1/products/ut-4/parts/EN-450?rev=current',
+        '',
+        '{',
+        '  "part": "EN-450",',
+        '  "revision": "B",',
+        '  "status": "released",',
+        '  "content": [',
+        '    { "procedure": "Replace the air filter" },',
+        '    { "article": "Engine loses power under load" }',
+        '  ]',
+        '}',
+        '',
+        'webhook: revision.released { "part": "FB-210" }'
+      ],
+      part: 'engine'
+    },
+    embed: {
+      code: [
+        '<synode-viewer',
+        '  product="ut-4"',
+        '  part="EN-450"',
+        '  guide="replace-air-filter">',
+        '</synode-viewer>'
+      ],
+      note: ['Shows the current revision, in your dealer portal or in an app your team generated with AI.', 'Affiche la révision en vigueur, dans votre portail concessionnaire ou dans une application générée par votre équipe avec l’IA.'],
+      part: 'engine'
+    }
+  };
+
   D.knowledge = {
-    workstation: { dev: 'monitor', ui: [['Station 3', 'Poste 3'], ['Step 7 of 14', 'Étape 7 sur 14'], ['Mount the front bumper. Torque the bracket bolts to 120 N·m.', 'Monter le pare-chocs avant. Serrer les boulons de support à 120 N·m.']], parts: ['bumperF'] },
-    maintenance: { dev: 'tablet', ui: [['10,000 km service', 'Entretien des 10 000 km'], ['Tire rotation', 'Permutation des pneus'], ['Rotate front to rear, then torque the wheel nuts to 190 N·m.', 'Permuter l’avant et l’arrière, puis serrer les écrous de roue à 190 N·m.']], parts: ['wheels'] },
-    training: { dev: 'monitor', ui: [['Lesson 2 of 4', 'Leçon 2 sur 4'], ['Pre-delivery inspection', 'Inspection avant livraison'], ['Click the brakes to continue.', 'Cliquez sur les freins pour continuer.']], parts: ['brakes'] },
-    portal: { dev: 'browser', ui: [['support.yourbrand.com', 'support.votremarque.com'], ['SV-4, VIN ending 0418', 'SV-4, NIV se terminant par 0418'], ['Manuals, spare parts and service history for this vehicle.', 'Manuels, pièces et historique d’entretien pour ce véhicule.']], parts: ['tail', 'wheels'] },
-    apps: { dev: 'browser', ui: [['yourbrand.com/sv-4', 'votremarque.com/sv-4'], ['Embedded viewer', 'Visionneuse intégrée'], ['<synode-viewer product="sv-4"></synode-viewer>', '<synode-viewer product="sv-4"></synode-viewer>']], parts: [] },
-    assistant: { dev: 'chat', ui: [['Which tires fit the SV-4 for snow?', 'Quels pneus conviennent au SV-4 pour la neige ?'], ['The 33-inch winter all-terrain tire, part WT-33W. It fits the standard WT-33 wheels.', 'Le pneu tout-terrain d’hiver de 33 pouces, pièce WT-33W. Il se monte sur les roues WT-33 d’origine.'], ['Parts catalog SV-4, page 12', 'Catalogue de pièces SV-4, page 12']], parts: ['wheels'] },
-    mobile: { dev: 'phone', ui: [['SV-4', 'SV-4'], ['Scan the VIN plate', 'Scannez la plaque NIV'], ['Opens the right guides for this vehicle.', 'Ouvre les bons guides pour ce véhicule.']], parts: ['interior'] }
+    workstation: { dev: 'monitor', ui: [['Station 3', 'Poste 3'], ['Step 7 of 16', 'Étape 7 sur 16'], ['Mount the front bumper. Torque the bracket bolts to 60 N·m.', 'Monter le pare-chocs avant. Serrer les boulons de support à 60 N·m.']], parts: ['front'] },
+    maintenance: { dev: 'tablet', ui: [['100-hour service', 'Entretien des 100 heures'], ['Air filter', 'Filtre à air'], ['Replace the AF-12 element, then log the engine hours.', 'Remplacer l’élément AF-12, puis noter les heures moteur.']], parts: ['engine'] },
+    training: { dev: 'monitor', ui: [['Lesson 2 of 4', 'Leçon 2 sur 4'], ['Pre-shift inspection', 'Inspection avant le quart'], ['Click the brakes to continue.', 'Cliquez sur les freins pour continuer.']], parts: ['brakes'] },
+    portal: { dev: 'browser', ui: [['support.yourbrand.com', 'support.votremarque.com'], ['UT-4, serial ending 0418', 'UT-4, série se terminant par 0418'], ['Manuals, spare parts and service history for this vehicle.', 'Manuels, pièces et historique d’entretien pour ce véhicule.']], parts: ['bed', 'wheels'] },
+    apps: { dev: 'browser', ui: [['yourbrand.com/ut-4', 'votremarque.com/ut-4'], ['Embedded viewer', 'Visionneuse intégrée'], ['<synode-viewer product="ut-4"></synode-viewer>', '<synode-viewer product="ut-4"></synode-viewer>']], parts: [] },
+    assistant: { dev: 'chat', ui: [['Which tires fit the UT-4 for mud?', 'Quels pneus conviennent au UT-4 pour la boue ?'], ['The 27-inch mud tire, part WT-27M. It fits the standard WT-27 wheels.', 'Le pneu boue de 27 pouces, pièce WT-27M. Il se monte sur les roues WT-27 d’origine.'], ['Parts catalog UT-4, page 12', 'Catalogue de pièces UT-4, page 12']], parts: ['wheels'] },
+    mobile: { dev: 'phone', ui: [['UT-4', 'UT-4'], ['Scan the serial plate', 'Scannez la plaque de série'], ['Opens the right guides for this vehicle.', 'Ouvre les bons guides pour ce véhicule.']], parts: ['interior'] }
   };
 
   D.analytics = {
-    heat: { roof: 0.62, bumperF: 0.42, wheels: 0.3, interior: 0.12 },
+    heat: { engine: 0.62, front: 0.42, wheels: 0.3, interior: 0.12 },
     sent: ['Sent to engineering, linked to {p}', 'Envoyé à l’ingénierie, lié à {p}'],
     loopBack: ['Back to engineering', 'Retour à l’ingénierie']
   };
 
-  D.hero = { left: { roof: 1, interior: 1, tail: 1 } };
+  D.hero = { left: { bed: 1, engine: 1, cage: 1 } };
   D.compare = { left: D.ui.physical, right: D.ui.digital };
   G.SYND2 = D;
 })(window);

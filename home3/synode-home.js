@@ -1,4 +1,4 @@
-/* Synode homepage bundle v3 (SV-4 vehicle) */
+/* Synode homepage bundle v5 (UT-4 utility vehicle, EN-450 engine layer) */
 /* Synode 3D: dependency-free WebGL viewer for industrial products (procedural or packed meshes).
    Technical-illustration look: light solids, hairline crease edges, silhouette outlines, floor grid. */
 (function (G) {
@@ -296,6 +296,7 @@
     this.tYaw = this.yaw; this.tPitch = this.pitch; this.tZoom = 1;
     this.exT = 0; this.exTarget = 0; this.shade = 1; this.tShade = 1;
     this.sel = null; this.hov = null; this.ghost = null; this.hidden = {};
+    this.xray = 0; this.tXray = 0; this.xrayIds = null;
     this.auto = opt.auto && !reduced; this.visible = true; this.dirty = true;
     this.style = opt.style || 'shaded';
     this.lineCol = opt.lineColor ? hex(opt.lineColor) : [0.055, 0.1, 0.105];
@@ -428,6 +429,7 @@
     var es = reduced ? 1 : dt / 650; d = this.exTarget - this.exT;
     if (Math.abs(d) > 1e-4) { this.exT += Math.sign(d) * Math.min(Math.abs(d), es); anim = true; }
     d = this.tShade - this.shade; if (Math.abs(d) > 1e-3) { this.shade += Math.sign(d) * Math.min(Math.abs(d), reduced ? 1 : dt / 700); anim = true; } else this.shade = this.tShade;
+    d = this.tXray - this.xray; if (Math.abs(d) > 1e-3) { this.xray += Math.sign(d) * Math.min(Math.abs(d), reduced ? 1 : dt / 500); anim = true; } else this.xray = this.tXray;
     if (this.tB) {
       var self = this; ['center'].forEach(function () { for (var j = 0; j < 3; j++) { var dd = self.tB.center[j] - self.target[j]; self.target[j] += dd * Math.min(1, k); } });
       var dr = this.tB.radius - this.B.radius; this.B = { min: this.tB.min, max: this.tB.max, center: this.target, radius: this.B.radius + dr * Math.min(1, k) };
@@ -475,29 +477,38 @@
     var lc = this.lineCol;
     if (this.digitalEdge) { var dz = 1 - this.shade, de = this.digitalEdge; lc = [lc[0] + (de[0] - lc[0]) * dz, lc[1] + (de[1] - lc[1]) * dz, lc[2] + (de[2] - lc[2]) * dz]; }
     var ptm = this.partTint, ptc = this.partTintColor || MINT;
-    // faces: opaque pass first, transparent materials (m.a < 1) in a last pass
+    /* fade 0..1 per part: ghosted parts (not in the ghost list) and x-ray parts become a see-through shell,
+       so inner layers (engine, frame) stay visible behind them */
+    var xr = this.xray, xids = this.xrayIds, GA = this.opt.dark ? 0.16 : 0.06;
+    function fadeOf(p, it) {
+      var f = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0 ? 1 : 0;
+      if (xr > 0.001 && xids && xids.indexOf(p.id) >= 0) f = Math.max(f, xr);
+      return f;
+    }
+    // faces: 0 = opaque, 1 = transparent materials (m.a < 1), 2 = faded shell (all materials)
     var F = this.P;
-    function faces(alpha) {
+    function faces(mode) {
       gl.useProgram(F.p);
       gl.uniformMatrix4fv(F.u.uVP, false, cam.VP); gl.uniform3fv(F.u.uEye, cam.eye);
       self.items.forEach(function (it) {
         it.model.parts.forEach(function (p, pi) {
           if (self.hidden[p.id]) return;
           var isSel = sel && (sel === p.id || sel === it.key), isHov = hov && (hov === p.id || hov === it.key);
-          var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
+          var f = isSel ? 0 : fadeOf(p, it), faded = f > 0.02;
+          if ((mode === 2) !== faded) return;
           var bufs = it.gpu[pi], setM = false;
           for (var k in bufs) {
             var m = MAT[k] || MAT.paint, b = bufs[k], tr = m.a != null && m.a < 1;
-            if (tr !== alpha) continue;
+            if (mode !== 2 && tr !== (mode === 1)) continue;
             if (!setM) { gl.uniformMatrix4fv(F.u.uM, false, self.partMatrix(it, pi)); setM = true; }
             gl.uniform3fv(F.u.uC, m.c); gl.uniform1f(F.u.uMet, m.m); gl.uniform1f(F.u.uRo, m.r);
-            var tint = MINT, ta = 0, gg = g;
+            var tint = MINT, ta = 0, a = tr ? m.a : 1;
             if (isSel) ta = 0.55; else if (isHov) ta = 0.28; else if (it.tint) ta = it.tint;
             var pt = ptm && ptm[p.id];
-            if (pt && !isSel) { tint = ptc; ta = Math.max(ta, pt); gg = false; }
-            if (gg && !isSel) { tint = [0.975, 0.98, 0.978]; ta = 0.72; }
+            if (pt && !isSel) { tint = ptc; ta = Math.max(ta, pt); }
+            else if (faded) { tint = [0.975, 0.98, 0.978]; ta = 0.72 * f; a *= 1 - f * (1 - GA); }
             gl.uniform3fv(F.u.uTint, tint); gl.uniform1f(F.u.uTA, ta);
-            gl.uniform1f(F.u.uFlat, (1 - self.shade) * (isSel ? 0.25 : 1)); gl.uniform1f(F.u.uA, tr ? m.a * (gg && !isSel ? 0.5 : 1) : 1);
+            gl.uniform1f(F.u.uFlat, (1 - self.shade) * (isSel ? 0.25 : 1)); gl.uniform1f(F.u.uA, a);
             bind(gl, F.a.aP, b.p); bind(gl, F.a.aN, b.n); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, b.ni, b.it, 0);
           }
         });
@@ -507,7 +518,7 @@
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
     if (lines) gl.colorMask(false, false, false, false);
-    faces(false);
+    faces(0);
     gl.colorMask(true, true, true, true);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // silhouettes
@@ -517,8 +528,8 @@
     this.items.forEach(function (it) {
       it.model.parts.forEach(function (p, pi) {
         if (self.hidden[p.id]) return;
-        var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
-        gl.uniform4fv(O.u.uC, [lc[0], lc[1], lc[2], g ? 0.18 : 0.85]);
+        var g = sel && (sel === p.id || sel === it.key) ? 0 : fadeOf(p, it);
+        gl.uniform4fv(O.u.uC, [lc[0], lc[1], lc[2], 0.85 - 0.67 * g]);
         gl.uniformMatrix4fv(O.u.uM, false, self.partMatrix(it, pi));
         var bufs = it.gpu[pi];
         for (var k in bufs) { var b = bufs[k]; bind(gl, O.a.aP, b.p); bind(gl, O.a.aO, b.o); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, b.ni, b.it, 0); }
@@ -533,15 +544,15 @@
       it.model.parts.forEach(function (p, pi) {
         if (self.hidden[p.id]) return;
         var isSel = sel && (sel === p.id || sel === it.key);
-        var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
+        var g = isSel ? 0 : fadeOf(p, it);
         gl.uniformMatrix4fv(L.u.uM, false, self.partMatrix(it, pi));
-        gl.uniform4fv(L.u.uC, isSel ? [0.05, 0.5, 0.43, 0.95] : [lc[0], lc[1], lc[2], g ? ea * 0.3 : ea]);
+        gl.uniform4fv(L.u.uC, isSel ? [0.05, 0.5, 0.43, 0.95] : [lc[0], lc[1], lc[2], ea * (1 - 0.7 * g)]);
         var bufs = it.gpu[pi];
         for (var k in bufs) { var b = bufs[k]; if (!b.e) continue; bind(gl, L.a.aP, b.e); gl.drawArrays(gl.LINES, 0, b.ne); }
       });
     });
     // transparent materials (glass, lenses)
-    if (!lines) { gl.depthMask(false); faces(true); gl.depthMask(true); }
+    if (!lines) { gl.depthMask(false); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); faces(2); gl.disable(gl.CULL_FACE); faces(1); gl.depthMask(true); }
     this.emit('frame', this);
   };
   function bind(gl, loc, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); }
@@ -644,7 +655,8 @@
     snapV.yaw = snapV.tYaw = o.yaw != null ? o.yaw : 0.72; snapV.pitch = snapV.tPitch = o.pitch != null ? o.pitch : 0.38;
     snapV.zoom = snapV.tZoom = o.zoom || 1; snapV.exT = snapV.exTarget = o.explode || 0;
     snapV.shade = snapV.tShade = o.style === 'drawing' ? 0 : 1;
-    snapV.sel = o.select || null;
+    snapV.sel = o.select || null; snapV.ghost = o.ghost || null;
+    snapV.xrayIds = o.xrayIds || null; snapV.xray = snapV.tXray = o.xray || 0;
     snapV.draw();
     var url = snapV.canvas.toDataURL('image/png'), anchors = snapV.anchors();
     host.remove();
@@ -782,10 +794,10 @@
     return m.finish();
   }
 
-  /* ---------- SV-4 off-road SUV: packed mesh (SYNV v1) ----------
+  /* ---------- UT-4 utility vehicle: packed mesh (SYNV v1), engine EN-450 as an inner layer ----------
      Layout: 'SYNV' | u32 json length | json {min, ext, parts:[{id, anchor, ex, geos:[{m, nv, ni, ne, b, p, n, o, i, e}]}]} | blob.
      Positions u16 (quantized to min/ext), normals and outline normals i8, indices and edge pairs u16 or u32. */
-  var VEH = null, VEH_FILES = { hi: 5, lo: 3 };
+  var VEH = null, VEH_FILES = { hi: 4, lo: 3 };
   function parseSynv(buf) {
     var dv = new DataView(buf);
     if (dv.getUint32(0, true) !== 0x564e5953) throw new Error('bad vehicle data');
@@ -826,20 +838,20 @@
       .then(function (parts) { return gunzip(b64(parts.join(''))); }).then(parseSynv);
   }
   function vehicle(rev) {
-    var m = new S.Model('SV-4 off-road SUV');
+    var m = new S.Model('UT-4 utility vehicle');
     VEH.forEach(function (vp) {
       var p = m.part(vp.id, { label: vp.id, anchor: vp.anchor.slice(), ex: vp.ex.slice() });
       for (var k in vp.geos) p.geos[k] = vp.geos[k];
     });
     if (rev === 'C') {
-      /* revision C: FB-210 winch-ready bumper (winch body, drum and fairlead added in front) */
-      var bp = m.map.bumperF, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      /* revision C: FB-210 winch-ready bumper (winch body, drum and fairlead added in front of the bumper) */
+      var bp = m.map.front, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
       for (var k in bp.geos) { var a = bp.geos[k].p; for (var i = 0; i < a.length; i += 3) for (var j = 0; j < 3; j++) { if (a[i + j] < mn[j]) mn[j] = a[i + j]; if (a[i + j] > mx[j]) mx[j] = a[i + j]; } }
-      var cy = (mn[1] + mx[1]) / 2 + 0.03, fx = mx[0];
-      m.put('bumperF', 'deep', box(0.16, 0.15, 0.5), T(fx - 0.02, cy, 0));
-      m.put('bumperF', 'metal', cyl(0.06, 0.56, 28), X(T(fx + 0.02, cy, 0), RX(PI / 2)));
-      m.put('bumperF', 'metal', box(0.025, 0.07, 0.22), T(fx + 0.075, cy, 0));
-      m.put('bumperF', 'deep', box(0.05, 0.05, 0.62), T(fx + 0.04, cy - 0.11, 0));
+      var cy = mn[1] + 0.21, fx = mx[0];
+      m.put('front', 'deep', box(0.13, 0.12, 0.38), T(fx + 0.03, cy, 0));
+      m.put('front', 'metal', cyl(0.045, 0.42, 24), X(T(fx + 0.07, cy, 0), RX(PI / 2)));
+      m.put('front', 'metal', box(0.022, 0.06, 0.18), T(fx + 0.115, cy, 0));
+      m.put('front', 'deep', box(0.04, 0.04, 0.5), T(fx + 0.06, cy - 0.085, 0));
     }
     return m.finish();
   }
@@ -863,7 +875,7 @@
   G.SYNP = { get: get, ready: ready, image: image };
 })(window);
 
-/* Synode homepage demo data. The SV-4 name, part numbers, documents and figures are fictional. [en, fr] pairs. */
+/* Synode homepage demo data. The UT-4 name, part numbers, documents and figures are fictional. [en, fr] pairs. */
 (function (G) {
   'use strict';
   var D = {};
@@ -873,64 +885,68 @@
     sources: ['Sources', 'Sources'], physical: ['Physical product', 'Produit physique'], digital: ['Digital product', 'Produit numérique'],
     compare: ['Compare physical and digital', 'Comparer le physique et le numérique'], fallback: ['3D preview is not available on this device.', 'L’aperçu 3D n’est pas disponible sur cet appareil.']
   };
+  D.product = { name: 'UT-4', full: ['UT-4 utility vehicle', 'Véhicule utilitaire UT-4'], parts: '1,240' };
   /* id: [name, part number, revision, material, linked content count] */
   D.parts = {
-    body: [['Body shell', 'Caisse'], 'BD-410', 'C', ['Steel, aluminum', 'Acier, aluminium'], 8],
-    hood: [['Hood', 'Capot'], 'HD-120', 'B', ['Aluminum', 'Aluminium'], 3],
-    doors: [['Doors and mirrors', 'Portes et rétroviseurs'], 'DR-230', 'B', ['Aluminum, glass', 'Aluminium, verre'], 6],
-    roof: [['Removable hard top', 'Toit rigide amovible'], 'HT-300', 'B', ['Composite, glass', 'Composite, verre'], 9],
-    front: [['Grille and headlamps', 'Calandre et phares'], 'GL-140', 'A', ['Polymer, LED', 'Polymère, DEL'], 4],
-    bumperF: [['Front bumper', 'Pare-chocs avant'], 'FB-200', 'B', ['Steel', 'Acier'], 12],
-    bumperR: [['Rear bumper', 'Pare-chocs arrière'], 'RB-210', 'A', ['Steel', 'Acier'], 4],
-    wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-33', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
+    body: [['Body panels and floor', 'Carrosserie et plancher'], 'BD-410', 'C', ['Polymer, steel', 'Polymère, acier'], 8],
+    hood: [['Hood', 'Capot'], 'HD-120', 'B', ['Polymer', 'Polymère'], 3],
+    front: [['Front bumper and lamps', 'Pare-chocs avant et phares'], 'FB-200', 'B', ['Steel, LED', 'Acier, DEL'], 12],
+    cage: [['Roll cage (ROPS)', 'Arceau de sécurité'], 'RC-300', 'B', ['Tubular steel', 'Acier tubulaire'], 9],
+    bed: [['Cargo box and tail lamps', 'Benne et feux arrière'], 'CB-700', 'A', ['Steel, polymer', 'Acier, polymère'], 6],
+    frame: [['Chassis frame', 'Châssis'], 'CH-100', 'C', ['Steel', 'Acier'], 5],
+    wheels: [['Wheels and tires', 'Roues et pneus'], 'WT-27', 'B', ['Aluminum, rubber', 'Aluminium, caoutchouc'], 7],
     brakes: [['Brake system', 'Système de freinage'], 'BR-350', 'A', ['Cast iron, steel', 'Fonte, acier'], 5],
-    susp: [['Axles and suspension', 'Essieux et suspension'], 'AX-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
-    interior: [['Interior and seats', 'Habitacle et sièges'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
-    tail: [['Tailgate and lamps', 'Hayon et feux arrière'], 'TG-700', 'A', ['Steel, polymer', 'Acier, polymère'], 4]
+    susp: [['Suspension', 'Suspension'], 'SU-510', 'B', ['Steel, forged aluminum', 'Acier, aluminium forgé'], 7],
+    interior: [['Seats and controls', 'Sièges et commandes'], 'IN-600', 'C', ['Polymer, textile', 'Polymère, textile'], 6],
+    engine: [['Engine and exhaust', 'Moteur et échappement'], 'EN-450', 'B', ['Aluminum, steel', 'Aluminium, acier'], 11]
   };
   D.alias = {};
+  /* outer parts that turn see-through to show the engine layer */
+  D.shell = ['body', 'hood', 'front', 'cage', 'bed', 'interior'];
+  /* inner layers: selecting one turns the shell see-through */
+  D.inner = ['engine', 'frame'];
 
   D.better = { scrapRot: [-7, 4, -3, 8, -5, 6, -9, 3] };
 
   D.ai = {
-    typing: ['Prepare this product for manufacturing, training and aftermarket support.', 'Prépare ce produit pour la fabrication, la formation et le service après-vente.'],
+    typing: ['Prepare this product for manufacturing, operator training and service.', 'Prépare ce produit pour la fabrication, la formation des opérateurs et le service.'],
     run: ['Run', 'Lancer'], again: ['Run again', 'Relancer'], generate: ['Draft the selected tasks', 'Rédiger les tâches choisies'],
     status: { draft: ['Draft ready', 'Brouillon prêt'], approved: ['Approved', 'Approuvé'], writing: ['Drafting…', 'Rédaction…'], skipped: ['Not selected', 'Non retenue'] },
     approve: ['Approve', 'Approuver'], approveAll: ['Approve all drafts', 'Approuver tous les brouillons'], edit: ['Open draft', 'Ouvrir le brouillon'],
     done: ['Approved drafts are published to revision B. Nothing ships without a review.', 'Les brouillons approuvés sont publiés dans la révision B. Rien n’est publié sans révision.'],
     pickFirst: ['Keep at least one task.', 'Gardez au moins une tâche.'],
     tasks: {
-      assembly: { parts: ['body', 'doors', 'roof', 'hood', 'bumperF', 'wheels', 'interior'], out: ['Assembly instructions, 14 steps', 'Instructions d’assemblage, 14 étapes'] },
-      training: { parts: ['wheels', 'brakes', 'front', 'tail', 'doors'], out: ['Dealer lesson, 6 checks', 'Leçon concessionnaire, 6 vérifications'] },
-      parts: { parts: ['brakes', 'wheels', 'susp', 'tail'], out: ['Wear parts list, 9 items', 'Liste de pièces d’usure, 9 éléments'] },
-      trouble: { parts: ['susp', 'wheels'], out: ['Article: clunk from the rear axle', 'Article : claquement à l’essieu arrière'] }
+      assembly: { parts: ['frame', 'engine', 'body', 'cage', 'bed', 'wheels', 'interior'], out: ['Assembly instructions, 16 steps', 'Instructions d’assemblage, 16 étapes'] },
+      training: { parts: ['interior', 'cage', 'brakes', 'wheels'], out: ['Operator lesson, 6 checks', 'Leçon opérateur, 6 vérifications'] },
+      parts: { parts: ['engine', 'brakes', 'wheels', 'susp'], out: ['Wear parts list, 11 items', 'Liste de pièces d’usure, 11 éléments'] },
+      trouble: { parts: ['engine'], out: ['Article: engine loses power under load', 'Article : le moteur perd de la puissance en charge'] }
     }
   };
 
   D.studio = {
     steps: [
-      [['Open both doors', 'Ouvrir les deux portes'], ['Park on level ground, switch off the vehicle and open both front doors.', 'Stationner sur un sol plat, couper le contact et ouvrir les deux portes avant.'], ['doors'], 0],
-      [['Release the roof latches', 'Libérer les loquets du toit'], ['Turn the six roof latches a quarter turn, starting at the windshield header.', 'Tourner les six loquets du toit d’un quart de tour, en commençant par le haut du pare-brise.'], ['roof'], 0],
-      [['Remove the front panels', 'Retirer les panneaux avant'], ['Lift each front panel up and out, then store it in its bag.', 'Soulever chaque panneau avant vers le haut et vers l’extérieur, puis le ranger dans sa housse.'], ['roof'], 0.5],
-      [['Lift the rear hard top', 'Soulever le toit arrière'], ['With two people, lift the HT-300 rear section straight up and clear of the tailgate.', 'À deux, soulever la partie arrière du HT-300 bien droit pour dégager le hayon.'], ['roof', 'tail'], 0.8],
-      [['Check the seals', 'Vérifier les joints'], ['Inspect the door and roof seals for wear before you refit the panels.', 'Inspecter les joints de porte et de toit avant de remettre les panneaux.'], ['roof', 'doors'], 0.3],
-      [['Refit and torque', 'Remonter et serrer'], ['Refit in reverse order. Torque the rear section bolts to 12 N·m.', 'Remonter dans l’ordre inverse. Serrer les boulons de la partie arrière à 12 N·m.'], ['roof', 'body'], 0]
+      [['Tilt the cargo box', 'Basculer la benne'], ['Park on level ground, switch off the engine and tilt the cargo box until the prop rod locks.', 'Stationner sur un sol plat, couper le moteur et basculer la benne jusqu’au verrouillage de la béquille.'], ['bed'], 0.55],
+      [['Open the engine access', 'Ouvrir l’accès moteur'], ['Remove the four bolts on the engine cover under the box.', 'Retirer les quatre boulons du couvercle moteur sous la benne.'], ['engine', 'bed'], 0.55],
+      [['Remove the air filter', 'Retirer le filtre à air'], ['Release the two airbox clips and lift the AF-12 element straight out.', 'Libérer les deux attaches du boîtier et sortir l’élément AF-12 bien droit.'], ['engine'], 0.3],
+      [['Inspect the housing', 'Inspecter le boîtier'], ['Look for dust past the seal. Wipe the housing with a dry cloth, never compressed air.', 'Chercher de la poussière au-delà du joint. Essuyer le boîtier avec un chiffon sec, jamais à l’air comprimé.'], ['engine'], 0.3],
+      [['Fit the new element', 'Poser l’élément neuf'], ['Seat the new AF-12 evenly and close both clips.', 'Poser l’AF-12 neuf bien à plat et refermer les deux attaches.'], ['engine'], 0.3],
+      [['Close and log it', 'Refermer et consigner'], ['Refit the cover, torque the bolts to 10 N·m, lower the box and record the engine hours.', 'Remonter le couvercle, serrer les boulons à 10 N·m, abaisser la benne et noter les heures moteur.'], ['bed', 'engine'], 0]
     ],
     stepOf: ['Step {i} of {n}', 'Étape {i} sur {n}'], prev: ['Previous', 'Précédente'], next: ['Next step', 'Étape suivante'], restart: ['Start again', 'Recommencer'],
-    article: { t: ['Clunk from the rear axle', 'Claquement à l’essieu arrière'], p: ['Usually a worn track bar bushing or loose U-bolts. Check the track bar first, then torque the U-bolts to 135 N·m.', 'Le plus souvent une bague de barre Panhard usée ou des étriers desserrés. Vérifiez d’abord la barre, puis serrez les étriers à 135 N·m.'], parts: ['susp', 'wheels'] },
-    q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['190 N·m, in a star pattern. Re-check after the first 100 km.', '190 N·m, en étoile. Revérifier après les 100 premiers kilomètres.'], src: ['Service manual SV-4, section 4.3', 'Manuel de service SV-4, section 4.3'],
+    article: { t: ['Engine loses power under load', 'Le moteur perd de la puissance en charge'], p: ['Usually a clogged air filter or a loose intake clamp. Check the AF-12 filter first, then torque the intake clamp to 4 N·m.', 'Le plus souvent un filtre à air colmaté ou un collier d’admission desserré. Vérifiez d’abord le filtre AF-12, puis serrez le collier à 4 N·m.'], parts: ['engine'] },
+    q: ['What torque for the wheel nuts?', 'Quel couple pour les écrous de roue ?'], a: ['110 N·m, in a star pattern. Re-check after the first 10 hours.', '110 N·m, en étoile. Revérifier après les 10 premières heures.'], src: ['Service manual UT-4, section 4.3', 'Manuel de service UT-4, section 4.3'],
     ask: ['Ask', 'Demander'], askPart: 'wheels',
     viewer: { explode: ['Explode', 'Vue éclatée'], assemble: ['Assemble', 'Assembler'], drawing: ['Drawing style', 'Style dessin'], shaded: ['Shaded', 'Ombré'], share: ['Copy share link', 'Copier le lien de partage'], copied: ['Link copied', 'Lien copié'], hint: ['Drag to rotate. Click a part to select it.', 'Faites glisser pour faire pivoter. Cliquez sur une pièce pour la sélectionner.'] },
     cust: [
-      ['roof', ['Roof', 'Toit'], [['Hard top', 'Toit rigide'], ['Open top', 'Toit ouvert']]],
-      ['doors', ['Doors', 'Portes'], [['Fitted', 'Installées'], ['Removed', 'Retirées']]]
+      ['bed', ['Rear', 'Arrière'], [['Cargo box', 'Benne'], ['Bare chassis', 'Châssis nu']]],
+      ['cage', ['Roll cage', 'Arceau'], [['Fitted', 'Installé'], ['Removed for shipping', 'Retiré pour l’expédition']]]
     ],
     custNote: ['The configuration updates its parts list and guides automatically.', 'La configuration met à jour sa liste de pièces et ses guides automatiquement.'],
     custShare: ['Share this configuration', 'Partager cette configuration'],
     more: [
-      [['Parts catalog', 'Catalogue de pièces'], ['bumperF', 'wheels', 'front']],
+      [['Parts catalog', 'Catalogue de pièces'], ['front', 'wheels', 'engine']],
       [['Inspection checklists', 'Listes d’inspection'], ['susp', 'brakes', 'wheels']],
-      [['Troubleshooting assistant', 'Assistant de dépannage'], ['brakes']],
+      [['Troubleshooting assistant', 'Assistant de dépannage'], ['engine']],
       [['Your own app, through the API', 'Votre propre application, via l’API'], ['body']]
     ]
   };
@@ -949,29 +965,71 @@
   };
 
   D.source = {
-    part: 'bumperF',
+    part: 'front',
     sim: ['Simulate an engineering change', 'Simuler un changement d’ingénierie'], back: ['Show revision B', 'Revenir à la révision B'],
     relB: ['Revision B, released', 'Révision B, diffusée'], wait: ['Revision C, waiting for approval', 'Révision C, en attente d’approbation'], relC: ['Revision C, released', 'Révision C, diffusée'],
     tagB: 'FB-200', tagC: 'FB-210'
   };
 
+  /* Build on Synode: what an app or an agent gets back (illustrative, endpoint and tool names are examples) */
+  D.platform = {
+    agent: {
+      lines: [
+        ['who', ['Technician', 'Technicien'], ['UT-4, serial 0418, loses power under load. What do I check?', 'UT-4, série 0418, perd de la puissance en charge. Que dois-je vérifier ?']],
+        ['call', 'agent → synode', 'find_procedure(product: "UT-4", serial: "0418", symptom: "power loss under load")'],
+        ['ret', 'synode → agent', ['Article KB-112, revision C, approved by service engineering. Part: EN-450 engine, AF-12 air filter.', 'Article KB-112, révision C, approuvé par l’ingénierie service. Pièce : moteur EN-450, filtre à air AF-12.']],
+        ['who', ['Agent', 'Agent'], ['Check the AF-12 air filter first (KB-112, rev C). If it is clean, torque the intake clamp to 4 N·m.', 'Vérifiez d’abord le filtre à air AF-12 (KB-112, rév. C). S’il est propre, serrez le collier d’admission à 4 N·m.']]
+      ],
+      part: 'engine'
+    },
+    api: {
+      code: [
+        'GET /v1/products/ut-4/parts/EN-450?rev=current',
+        '',
+        '{',
+        '  "part": "EN-450",',
+        '  "revision": "B",',
+        '  "status": "released",',
+        '  "content": [',
+        '    { "procedure": "Replace the air filter" },',
+        '    { "article": "Engine loses power under load" }',
+        '  ]',
+        '}',
+        '',
+        'webhook: revision.released { "part": "FB-210" }'
+      ],
+      part: 'engine'
+    },
+    embed: {
+      code: [
+        '<synode-viewer',
+        '  product="ut-4"',
+        '  part="EN-450"',
+        '  guide="replace-air-filter">',
+        '</synode-viewer>'
+      ],
+      note: ['Shows the current revision, in your dealer portal or in an app your team generated with AI.', 'Affiche la révision en vigueur, dans votre portail concessionnaire ou dans une application générée par votre équipe avec l’IA.'],
+      part: 'engine'
+    }
+  };
+
   D.knowledge = {
-    workstation: { dev: 'monitor', ui: [['Station 3', 'Poste 3'], ['Step 7 of 14', 'Étape 7 sur 14'], ['Mount the front bumper. Torque the bracket bolts to 120 N·m.', 'Monter le pare-chocs avant. Serrer les boulons de support à 120 N·m.']], parts: ['bumperF'] },
-    maintenance: { dev: 'tablet', ui: [['10,000 km service', 'Entretien des 10 000 km'], ['Tire rotation', 'Permutation des pneus'], ['Rotate front to rear, then torque the wheel nuts to 190 N·m.', 'Permuter l’avant et l’arrière, puis serrer les écrous de roue à 190 N·m.']], parts: ['wheels'] },
-    training: { dev: 'monitor', ui: [['Lesson 2 of 4', 'Leçon 2 sur 4'], ['Pre-delivery inspection', 'Inspection avant livraison'], ['Click the brakes to continue.', 'Cliquez sur les freins pour continuer.']], parts: ['brakes'] },
-    portal: { dev: 'browser', ui: [['support.yourbrand.com', 'support.votremarque.com'], ['SV-4, VIN ending 0418', 'SV-4, NIV se terminant par 0418'], ['Manuals, spare parts and service history for this vehicle.', 'Manuels, pièces et historique d’entretien pour ce véhicule.']], parts: ['tail', 'wheels'] },
-    apps: { dev: 'browser', ui: [['yourbrand.com/sv-4', 'votremarque.com/sv-4'], ['Embedded viewer', 'Visionneuse intégrée'], ['<synode-viewer product="sv-4"></synode-viewer>', '<synode-viewer product="sv-4"></synode-viewer>']], parts: [] },
-    assistant: { dev: 'chat', ui: [['Which tires fit the SV-4 for snow?', 'Quels pneus conviennent au SV-4 pour la neige ?'], ['The 33-inch winter all-terrain tire, part WT-33W. It fits the standard WT-33 wheels.', 'Le pneu tout-terrain d’hiver de 33 pouces, pièce WT-33W. Il se monte sur les roues WT-33 d’origine.'], ['Parts catalog SV-4, page 12', 'Catalogue de pièces SV-4, page 12']], parts: ['wheels'] },
-    mobile: { dev: 'phone', ui: [['SV-4', 'SV-4'], ['Scan the VIN plate', 'Scannez la plaque NIV'], ['Opens the right guides for this vehicle.', 'Ouvre les bons guides pour ce véhicule.']], parts: ['interior'] }
+    workstation: { dev: 'monitor', ui: [['Station 3', 'Poste 3'], ['Step 7 of 16', 'Étape 7 sur 16'], ['Mount the front bumper. Torque the bracket bolts to 60 N·m.', 'Monter le pare-chocs avant. Serrer les boulons de support à 60 N·m.']], parts: ['front'] },
+    maintenance: { dev: 'tablet', ui: [['100-hour service', 'Entretien des 100 heures'], ['Air filter', 'Filtre à air'], ['Replace the AF-12 element, then log the engine hours.', 'Remplacer l’élément AF-12, puis noter les heures moteur.']], parts: ['engine'] },
+    training: { dev: 'monitor', ui: [['Lesson 2 of 4', 'Leçon 2 sur 4'], ['Pre-shift inspection', 'Inspection avant le quart'], ['Click the brakes to continue.', 'Cliquez sur les freins pour continuer.']], parts: ['brakes'] },
+    portal: { dev: 'browser', ui: [['support.yourbrand.com', 'support.votremarque.com'], ['UT-4, serial ending 0418', 'UT-4, série se terminant par 0418'], ['Manuals, spare parts and service history for this vehicle.', 'Manuels, pièces et historique d’entretien pour ce véhicule.']], parts: ['bed', 'wheels'] },
+    apps: { dev: 'browser', ui: [['yourbrand.com/ut-4', 'votremarque.com/ut-4'], ['Embedded viewer', 'Visionneuse intégrée'], ['<synode-viewer product="ut-4"></synode-viewer>', '<synode-viewer product="ut-4"></synode-viewer>']], parts: [] },
+    assistant: { dev: 'chat', ui: [['Which tires fit the UT-4 for mud?', 'Quels pneus conviennent au UT-4 pour la boue ?'], ['The 27-inch mud tire, part WT-27M. It fits the standard WT-27 wheels.', 'Le pneu boue de 27 pouces, pièce WT-27M. Il se monte sur les roues WT-27 d’origine.'], ['Parts catalog UT-4, page 12', 'Catalogue de pièces UT-4, page 12']], parts: ['wheels'] },
+    mobile: { dev: 'phone', ui: [['UT-4', 'UT-4'], ['Scan the serial plate', 'Scannez la plaque de série'], ['Opens the right guides for this vehicle.', 'Ouvre les bons guides pour ce véhicule.']], parts: ['interior'] }
   };
 
   D.analytics = {
-    heat: { roof: 0.62, bumperF: 0.42, wheels: 0.3, interior: 0.12 },
+    heat: { engine: 0.62, front: 0.42, wheels: 0.3, interior: 0.12 },
     sent: ['Sent to engineering, linked to {p}', 'Envoyé à l’ingénierie, lié à {p}'],
     loopBack: ['Back to engineering', 'Retour à l’ingénierie']
   };
 
-  D.hero = { left: { roof: 1, interior: 1, tail: 1 } };
+  D.hero = { left: { bed: 1, engine: 1, cage: 1 } };
   D.compare = { left: D.ui.physical, right: D.ui.digital };
   G.SYND2 = D;
 })(window);
@@ -1210,6 +1268,20 @@
     '[data-sn] .sx-done-h{margin:0 0 6px;font-size:22px;font-weight:600;color:#F4F5F2}',
     '[data-sn] .sx-cal{display:block;width:100%;height:700px;margin-top:16px;border:0;border-radius:12px;background:#fff}',
     '[data-sn] .sn-form-done a{color:#5FE0C6}',
+    /* build on Synode */
+    '[data-sn="platform"] .sn-plat-tab.is-active{background-color:#1B3133;color:#F4F5F2}',
+    '[data-sn="platform"] .sn-code{min-height:420px}',
+    '.sx-cl{display:flex;flex-direction:column;grid-row-gap:3px;margin:0 0 14px;animation:sxCl .35s ease both}',
+    '.sx-ck{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#6F8784}',
+    '.sx-ct{color:#E6ECEA;white-space:normal}',
+    '.sx-cl.is-call .sx-ct{color:#7FE3CF}',
+    '.sx-cl.is-ret .sx-ct{color:#B9CFCA}',
+    '.sx-pre{overflow-x:auto;animation:sxCl .35s ease both}',
+    '.sx-pl{display:block;white-space:pre;color:#CFE0DC}',
+    '.sx-pl.is-req{color:#7FE3CF}',
+    '.sx-pl.is-hook{color:#A7F0E0;margin-top:2px}',
+    '.sx-cnote{margin:16px 0 0;font:400 14px/1.5 "Inter Tight",system-ui,sans-serif;color:#A9C2BD}',
+    '@keyframes sxCl{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
     '@media (prefers-reduced-motion:reduce){[data-sn] *{transition:none!important;animation:none!important}}'
   ].join('\n');
   var st = el('style'); st.id = 'syn-home-v2-css'; st.textContent = CSSTEXT; doc.head.appendChild(st);
@@ -1223,7 +1295,7 @@
     if (!v) return;
     v.canvas.style.opacity = '0'; v.canvas.style.transition = 'opacity .6s ease';
     v.on('frame', function first() { if (v._shown) return; v._shown = true; requestAnimationFrame(function () { v.canvas.style.opacity = '1'; setTimeout(function () { stage.style.backgroundImage = 'none'; }, 700); }); });
-    v.setModel(P.get(PRODUCT));
+    v.setModel(P.get(PRODUCT)); v.xrayIds = D.shell;
     root.classList.add('sx-js');
     var ns = 'http://www.w3.org/2000/svg', ov = el('div', 'sx-ov'), svg = doc.createElementNS(ns, 'svg'); ov.appendChild(svg); pin.appendChild(ov);
     ov.style.zIndex = 3;
@@ -1294,11 +1366,13 @@
       if (Math.abs(p - last) < 0.0005) return; last = p;
       var n = p < 0.1 ? 0 : p < 0.33 ? 1 : p < 0.58 ? 2 : 3;
       if (n !== step) { step = n; setStep(n); track('syn_hero_step', { step: n }); }
-      v.shade = v.tShade = 1 - sm(0.34, 0.52, p);
-      v.exT = v.exTarget = 0.45 * sm(0.4, 0.58, p) - 0.2 * sm(0.62, 0.8, p);
-      v.tYaw = 0.95 - 0.55 * sm(0.08, 0.7, p); v.tPitch = 0.2 + 0.1 * sm(0.3, 0.7, p); v.tZoom = 1 + 0.06 * sm(0.55, 0.8, p);
+      /* 1: assembly as a CAD drawing, 2: shaded again with the outer shell see-through (engine layer), 3: knowledge pins */
+      v.shade = v.tShade = 1 - sm(0.12, 0.26, p) + sm(0.34, 0.44, p);
+      v.xray = v.tXray = sm(0.38, 0.5, p) - sm(0.62, 0.72, p);
+      v.partTint = v.xray > 0.01 ? { engine: 0.5 * v.xray } : null;
+      v.tYaw = 0.95 - 0.55 * sm(0.08, 0.7, p); v.tPitch = 0.2 + 0.12 * sm(0.3, 0.55, p) - 0.04 * sm(0.62, 0.8, p); v.tZoom = 1 + 0.06 * sm(0.55, 0.8, p);
       v.userTouched = true;
-      setPins(Math.floor(sm(0.6, 0.86, p) * (pins.length + 0.999)));
+      setPins(Math.floor(sm(0.66, 0.9, p) * (pins.length + 0.999)));
       v.kick();
     }
     function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
@@ -1372,7 +1446,8 @@
     function sel(id) {
       id = pid(id);
       items.forEach(function (i) { i.classList.toggle('sx-on', i.getAttribute('data-sn-part') === id); });
-      if (cad) cad.select(id, true); if (syn) syn.select(id, true);
+      var inner = D.inner.indexOf(id) >= 0;
+      [cad, syn].forEach(function (v) { if (!v) return; v.select(id, true); v.xrayIds = D.shell; v.tXray = inner ? 1 : 0; v.kick(); });
       var p = D.parts[id];
       if (!props) return;
       if (!p) { props.innerHTML = '<p class="sx-hint">' + esc(t(D.ui.pick)) + '</p>'; return; }
@@ -1382,7 +1457,7 @@
     }
     items.forEach(function (i) { btn(i, function () { sel(i.getAttribute('data-sn-part')); track('syn_eng_select', { part: i.getAttribute('data-sn-part') }); }); });
     [cad, syn].forEach(function (v) { if (v) v.on('pick', function (r) { if (r.id) sel(r.id); }); });
-    sel('doors');
+    sel('engine');
   }
 
   /* ---------- 04 Synode AI ---------- */
@@ -1478,7 +1553,7 @@
     var stepI = 0, app = 'instructions', SD = D.studio;
     function ui(k) { return $('[data-sn-ui="' + k + '"]', root); }
     function a(label, cls) { var x = el('a', 'sx-b ' + (cls || ''), esc(label)); x.href = '#'; x.setAttribute('role', 'button'); return x; }
-    function resetView() { if (!v) return; v.hidden = {}; v.setGhost(null); v.select(null, true); v.easeExplode(false); v.setStyle('shaded'); }
+    function resetView() { if (!v) return; v.hidden = {}; v.tXray = 0; v.setGhost(null); v.select(null, true); v.easeExplode(false); v.setStyle('shaded'); }
     function renderStep() {
       var u = ui('instructions'), s = SD.steps[stepI], n = SD.steps.length;
       u.innerHTML = '<p class="sx-step-k">' + esc(fmt(t(SD.stepOf), { i: stepI + 1, n: n })) + '</p><div class="sx-bar"><i style="width:' + Math.round((stepI + 1) / n * 100) + '%"></i></div><h4 class="sx-step-h">' + esc(t(s[0])) + '</h4><p class="sx-step-p">' + esc(t(s[1])) + '</p><div class="sx-btns"></div>';
@@ -1538,7 +1613,7 @@
       app = k;
       $$('[data-sn-panel]', root).forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-sn-panel') === k); });
       var tab = $('[data-sn-app="' + k + '"]', root);
-      chip.textContent = (tab ? tab.childNodes[0].textContent.trim() : k) + ', SV-4';
+      chip.textContent = (tab ? tab.childNodes[0].textContent.trim() : k) + ', ' + D.product.name;
       resetView();
       if (k === 'instructions') renderStep();
       else if (!built[k] && builders[k]) { builders[k](ui(k)); built[k] = 1; }
@@ -1670,6 +1745,35 @@
     });
   }
 
+
+  /* ---------- build on Synode: an agent, the API and an embed reading the same product data ---------- */
+  function Platform(root) {
+    var code = $('[data-sn-code]', root), stage = $('[data-sn-viewer="platform"]', root); if (!code) return;
+    var v = stage ? viewer(stage, { fit: 0.84, yaw: 0.62, pitch: 0.26, hover: false, dark: true, grid: false, maxDpr: 1.5 }) : null;
+    if (v) { v.setModel(P.get(PRODUCT)); v.xrayIds = D.shell; }
+    root.classList.add('sx-js');
+    var PD = D.platform, timers = [];
+    function line(cls, k, txt) { var p = el('p', 'sx-cl ' + cls); if (k) p.appendChild(el('span', 'sx-ck', esc(k))); p.appendChild(el('span', 'sx-ct', esc(txt))); return p; }
+    function focus(part) { if (!v) return; v.select(part, true); v.tXray = 1; v.kick(); }
+    function show(k) {
+      timers.forEach(clearTimeout); timers = [];
+      var d = PD[k]; if (!d) return; code.innerHTML = '';
+      if (v) { v.select(null, true); v.tXray = 0; v.kick(); }
+      if (d.lines) {
+        d.lines.forEach(function (L, i) { timers.push(later(function () { code.appendChild(line('is-' + L[0], t(L[1]), t(L[2]))); if (i === 2) focus(d.part); }, i * 700)); });
+      } else {
+        var pre = el('div', 'sx-pre');
+        d.code.forEach(function (c) { pre.appendChild(el('span', 'sx-pl' + (/^webhook/.test(c) ? ' is-hook' : /^(GET|<)/.test(c) ? ' is-req' : ''), c ? esc(c) : '&nbsp;')); });
+        code.appendChild(pre);
+        if (d.note) code.appendChild(el('p', 'sx-cnote', esc(t(d.note))));
+        timers.push(later(function () { focus(d.part); }, 300));
+      }
+      track('syn_platform_tab', { tab: k });
+    }
+    group($$('[data-sn-plat]', root), function (b) { show(b.getAttribute('data-sn-plat')); });
+    whenNear(code, function () { show('agent'); }, '-15% 0px');
+  }
+
   /* ---------- 10 industries: pre-rendered product images; procedural products render on the fly ---------- */
   function Industries(root) {
     $$('[data-sn-img],[data-sn-thumb]', root).forEach(function (e) {
@@ -1798,7 +1902,7 @@
     if (doc.documentElement.classList.contains('ab-a')) return;
     /* normalize Webflow's renamed state classes (is-active-12 → is-active) so the injected state CSS applies */
     $$('[data-sn] [class*="is-active-"]').forEach(function (e) { Array.prototype.slice.call(e.classList).forEach(function (c) { if (/^is-active-\d+$/.test(c)) { e.classList.remove(c); e.classList.add('is-active'); } }); });
-    var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
+    var map = { hero: Hero, better: Better, engineering: Engineering, ai: AI, studio: Studio, flows: Flows, source: Source, platform: Platform, knowledge: Knowledge, analytics: Analytics, industries: Industries, closing: Closing };
     sectionViews();
     $$('[data-sn]').forEach(function (sec) {
       var f = map[sec.getAttribute('data-sn')]; if (!f || sec.getAttribute('data-sn-ready')) return;

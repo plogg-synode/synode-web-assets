@@ -295,6 +295,7 @@
     this.tYaw = this.yaw; this.tPitch = this.pitch; this.tZoom = 1;
     this.exT = 0; this.exTarget = 0; this.shade = 1; this.tShade = 1;
     this.sel = null; this.hov = null; this.ghost = null; this.hidden = {};
+    this.xray = 0; this.tXray = 0; this.xrayIds = null;
     this.auto = opt.auto && !reduced; this.visible = true; this.dirty = true;
     this.style = opt.style || 'shaded';
     this.lineCol = opt.lineColor ? hex(opt.lineColor) : [0.055, 0.1, 0.105];
@@ -427,6 +428,7 @@
     var es = reduced ? 1 : dt / 650; d = this.exTarget - this.exT;
     if (Math.abs(d) > 1e-4) { this.exT += Math.sign(d) * Math.min(Math.abs(d), es); anim = true; }
     d = this.tShade - this.shade; if (Math.abs(d) > 1e-3) { this.shade += Math.sign(d) * Math.min(Math.abs(d), reduced ? 1 : dt / 700); anim = true; } else this.shade = this.tShade;
+    d = this.tXray - this.xray; if (Math.abs(d) > 1e-3) { this.xray += Math.sign(d) * Math.min(Math.abs(d), reduced ? 1 : dt / 500); anim = true; } else this.xray = this.tXray;
     if (this.tB) {
       var self = this; ['center'].forEach(function () { for (var j = 0; j < 3; j++) { var dd = self.tB.center[j] - self.target[j]; self.target[j] += dd * Math.min(1, k); } });
       var dr = this.tB.radius - this.B.radius; this.B = { min: this.tB.min, max: this.tB.max, center: this.target, radius: this.B.radius + dr * Math.min(1, k) };
@@ -474,29 +476,38 @@
     var lc = this.lineCol;
     if (this.digitalEdge) { var dz = 1 - this.shade, de = this.digitalEdge; lc = [lc[0] + (de[0] - lc[0]) * dz, lc[1] + (de[1] - lc[1]) * dz, lc[2] + (de[2] - lc[2]) * dz]; }
     var ptm = this.partTint, ptc = this.partTintColor || MINT;
-    // faces: opaque pass first, transparent materials (m.a < 1) in a last pass
+    /* fade 0..1 per part: ghosted parts (not in the ghost list) and x-ray parts become a see-through shell,
+       so inner layers (engine, frame) stay visible behind them */
+    var xr = this.xray, xids = this.xrayIds, GA = this.opt.dark ? 0.16 : 0.06;
+    function fadeOf(p, it) {
+      var f = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0 ? 1 : 0;
+      if (xr > 0.001 && xids && xids.indexOf(p.id) >= 0) f = Math.max(f, xr);
+      return f;
+    }
+    // faces: 0 = opaque, 1 = transparent materials (m.a < 1), 2 = faded shell (all materials)
     var F = this.P;
-    function faces(alpha) {
+    function faces(mode) {
       gl.useProgram(F.p);
       gl.uniformMatrix4fv(F.u.uVP, false, cam.VP); gl.uniform3fv(F.u.uEye, cam.eye);
       self.items.forEach(function (it) {
         it.model.parts.forEach(function (p, pi) {
           if (self.hidden[p.id]) return;
           var isSel = sel && (sel === p.id || sel === it.key), isHov = hov && (hov === p.id || hov === it.key);
-          var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
+          var f = isSel ? 0 : fadeOf(p, it), faded = f > 0.02;
+          if ((mode === 2) !== faded) return;
           var bufs = it.gpu[pi], setM = false;
           for (var k in bufs) {
             var m = MAT[k] || MAT.paint, b = bufs[k], tr = m.a != null && m.a < 1;
-            if (tr !== alpha) continue;
+            if (mode !== 2 && tr !== (mode === 1)) continue;
             if (!setM) { gl.uniformMatrix4fv(F.u.uM, false, self.partMatrix(it, pi)); setM = true; }
             gl.uniform3fv(F.u.uC, m.c); gl.uniform1f(F.u.uMet, m.m); gl.uniform1f(F.u.uRo, m.r);
-            var tint = MINT, ta = 0, gg = g;
+            var tint = MINT, ta = 0, a = tr ? m.a : 1;
             if (isSel) ta = 0.55; else if (isHov) ta = 0.28; else if (it.tint) ta = it.tint;
             var pt = ptm && ptm[p.id];
-            if (pt && !isSel) { tint = ptc; ta = Math.max(ta, pt); gg = false; }
-            if (gg && !isSel) { tint = [0.975, 0.98, 0.978]; ta = 0.72; }
+            if (pt && !isSel) { tint = ptc; ta = Math.max(ta, pt); }
+            else if (faded) { tint = [0.975, 0.98, 0.978]; ta = 0.72 * f; a *= 1 - f * (1 - GA); }
             gl.uniform3fv(F.u.uTint, tint); gl.uniform1f(F.u.uTA, ta);
-            gl.uniform1f(F.u.uFlat, (1 - self.shade) * (isSel ? 0.25 : 1)); gl.uniform1f(F.u.uA, tr ? m.a * (gg && !isSel ? 0.5 : 1) : 1);
+            gl.uniform1f(F.u.uFlat, (1 - self.shade) * (isSel ? 0.25 : 1)); gl.uniform1f(F.u.uA, a);
             bind(gl, F.a.aP, b.p); bind(gl, F.a.aN, b.n); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, b.ni, b.it, 0);
           }
         });
@@ -506,7 +517,7 @@
     gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
     if (lines) gl.colorMask(false, false, false, false);
-    faces(false);
+    faces(0);
     gl.colorMask(true, true, true, true);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // silhouettes
@@ -516,8 +527,8 @@
     this.items.forEach(function (it) {
       it.model.parts.forEach(function (p, pi) {
         if (self.hidden[p.id]) return;
-        var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
-        gl.uniform4fv(O.u.uC, [lc[0], lc[1], lc[2], g ? 0.18 : 0.85]);
+        var g = sel && (sel === p.id || sel === it.key) ? 0 : fadeOf(p, it);
+        gl.uniform4fv(O.u.uC, [lc[0], lc[1], lc[2], 0.85 - 0.67 * g]);
         gl.uniformMatrix4fv(O.u.uM, false, self.partMatrix(it, pi));
         var bufs = it.gpu[pi];
         for (var k in bufs) { var b = bufs[k]; bind(gl, O.a.aP, b.p); bind(gl, O.a.aO, b.o); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, b.ni, b.it, 0); }
@@ -532,15 +543,15 @@
       it.model.parts.forEach(function (p, pi) {
         if (self.hidden[p.id]) return;
         var isSel = sel && (sel === p.id || sel === it.key);
-        var g = ghost && ghost.indexOf(p.id) < 0 && ghost.indexOf(it.key) < 0;
+        var g = isSel ? 0 : fadeOf(p, it);
         gl.uniformMatrix4fv(L.u.uM, false, self.partMatrix(it, pi));
-        gl.uniform4fv(L.u.uC, isSel ? [0.05, 0.5, 0.43, 0.95] : [lc[0], lc[1], lc[2], g ? ea * 0.3 : ea]);
+        gl.uniform4fv(L.u.uC, isSel ? [0.05, 0.5, 0.43, 0.95] : [lc[0], lc[1], lc[2], ea * (1 - 0.7 * g)]);
         var bufs = it.gpu[pi];
         for (var k in bufs) { var b = bufs[k]; if (!b.e) continue; bind(gl, L.a.aP, b.e); gl.drawArrays(gl.LINES, 0, b.ne); }
       });
     });
     // transparent materials (glass, lenses)
-    if (!lines) { gl.depthMask(false); faces(true); gl.depthMask(true); }
+    if (!lines) { gl.depthMask(false); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); faces(2); gl.disable(gl.CULL_FACE); faces(1); gl.depthMask(true); }
     this.emit('frame', this);
   };
   function bind(gl, loc, buf) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); }
@@ -643,7 +654,8 @@
     snapV.yaw = snapV.tYaw = o.yaw != null ? o.yaw : 0.72; snapV.pitch = snapV.tPitch = o.pitch != null ? o.pitch : 0.38;
     snapV.zoom = snapV.tZoom = o.zoom || 1; snapV.exT = snapV.exTarget = o.explode || 0;
     snapV.shade = snapV.tShade = o.style === 'drawing' ? 0 : 1;
-    snapV.sel = o.select || null;
+    snapV.sel = o.select || null; snapV.ghost = o.ghost || null;
+    snapV.xrayIds = o.xrayIds || null; snapV.xray = snapV.tXray = o.xray || 0;
     snapV.draw();
     var url = snapV.canvas.toDataURL('image/png'), anchors = snapV.anchors();
     host.remove();
