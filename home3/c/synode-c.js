@@ -1157,7 +1157,7 @@
     });
     return act;
   }
-  function track(name, extra) { var o = { event: name, page_variant: 'home_c' }; for (var k in extra) o[k] = extra[k]; (G.dataLayer = G.dataLayer || []).push(o); }
+  function track(name, extra) { var o = { event: name, page_variant: 'home_c', ab_variant: doc.documentElement.getAttribute('data-ab') || '' }; for (var k in extra) o[k] = extra[k]; (G.dataLayer = G.dataLayer || []).push(o); }
   function whenNear(node, fn, margin) {
     if (!node) return;
     if (!G.IntersectionObserver) { fn(); return; }
@@ -1233,6 +1233,36 @@
     /* apps */
     '[data-sc="apps"] .sc-app{transition:background-color .2s ease,transform .2s ease}',
     '[data-sc="apps"] .sc-app:hover{transform:translateY(-3px)}',
+    /* logo slider */
+    '[data-sc="logos"] .sc-marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}',
+    '[data-sc="logos"] .sc-logos.sx-run{flex-wrap:nowrap;justify-content:flex-start;width:max-content;animation:scMarq 38s linear infinite}',
+    '[data-sc="logos"] .sc-logos.sx-run:hover{animation-play-state:paused}',
+    '[data-sc="logos"] .sc-logos.sx-run .sc-logo{flex:0 0 auto}',
+    '@keyframes scMarq{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
+    /* engineering demo */
+    '[data-sc="eng"] .sc-cadview{background:linear-gradient(180deg,#F8F9F8 0%,#DDE3E1 100%)}',
+    '[data-sc="eng"].sx-js .sc-istep{opacity:.42;transition:opacity .3s ease}',
+    '[data-sc="eng"].sx-js .sc-istep.sx-on,[data-sc="eng"].sx-js .sc-istep.sx-done{opacity:1}',
+    '[data-sc="eng"] .sc-istep{position:relative}',
+    '[data-sc="eng"] .sc-istep.sx-on:before,[data-sc="eng"] .sc-istep.sx-done:before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:999px;background:#0E7F6E;box-shadow:0 0 0 4px rgba(46,211,180,.25)}',
+    '[data-sc="eng"] .sc-istep.sx-done:before{box-shadow:none}',
+    '[data-sc="eng"].sx-js .sc-hit{opacity:.35;transform:translateX(6px);transition:opacity .3s ease,transform .3s ease,border-color .3s}',
+    '[data-sc="eng"].sx-js .sc-hit.sx-in{opacity:1;transform:none;border-color:#F2C14E}',
+    '[data-sc="eng"] .sc-cadtree-i.sx-hot{background:#E3F3EF;color:#0B6B5D;font-weight:600}',
+    '[data-sc="eng"].sx-js .sc-approve{opacity:.5;transition:opacity .3s ease}',
+    '[data-sc="eng"].sx-js .sc-approve.sx-ready,[data-sc="eng"].sx-js .sc-approve.sx-ok{opacity:1}',
+    '[data-sc="eng"] .sc-approve.sx-ready{box-shadow:0 0 0 3px rgba(46,211,180,.35)}',
+    '[data-sc="eng"] .sc-approve.sx-ok .sc-approve-btn{background:#2ED3B4;color:#0B1416;pointer-events:none}',
+    /* outcomes */
+    '[data-sc="roi"] .sc-kpi:nth-child(-n+2){grid-column:span 3}',
+    '[data-sc="roi"] .sc-kpi:first-child{background:#0B1416;border-color:#0B1416}',
+    '[data-sc="roi"] .sc-kpi:first-child .sc-kpi-v{color:#F4F5F2}',
+    '[data-sc="roi"] .sc-kpi:first-child .sc-kpi-k{color:#A9C2BD}',
+    '.sx-sl{display:block;margin:0 0 18px}',
+    '.sx-sl-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:14px;color:#3F5452}',
+    '.sx-sl-v{font-weight:600;color:#0E1A1B;font-variant-numeric:tabular-nums}',
+    '.sx-sl input{width:100%;accent-color:#0E7F6E}',
+    '@media (max-width:767px){[data-sc="roi"] .sc-kpi:nth-child(-n+2){grid-column:span 1}}',
     /* knowledge */
     '[data-sc="knowledge"] .sc-kn-part.is-active{background:#1B3133;color:#fff}',
     '.sx-kh{margin:0 0 2px;font-size:18px;font-weight:600;color:#F4F5F2}',
@@ -1412,22 +1442,86 @@
     sel('engine');
   }
 
-  /* ---------- 06 connected to engineering: revision preview ---------- */
+  /* ---------- logo slider: duplicate the row once and scroll it in a loop ---------- */
+  function Logos(root) {
+    var ul = $('[data-sc-marquee]', root); if (!ul || reduced) return;
+    $$('.sc-logo', ul).forEach(function (li) { var c = li.cloneNode(true); c.setAttribute('aria-hidden', 'true'); var im = $('img', c); if (im) im.alt = ''; ul.appendChild(c); });
+    ul.classList.add('sx-run');
+  }
+
+  /* ---------- 06 engineering changes, everything follows ---------- */
   function Eng(root) {
     var stage = $('[data-sc-viewer="eng"]', root); if (!stage) return;
-    var v = viewer(stage, { fit: 0.84, yaw: 0.75, pitch: 0.22, maxDpr: 1.5, grid: false, digitalEdge: TEAL });
-    var b = $('[data-sc-act="rev"]', root), lab = $('[data-sc-bind="rev"]', root), part = C.change.part, isC = false;
-    var tag = el('div', 'sx-tag3d', C.change.tagB); stage.appendChild(tag);
-    if (!v) return;
-    v.setModel(P.get(MODEL)); v.select(part, true);
-    v.on('frame', function () { var a = null; v.anchors().forEach(function (x) { if (x.id === part) a = x; }); if (a) { tag.style.left = a.x + 'px'; tag.style.top = a.y + 'px'; } });
-    btn(b, function () {
-      isC = !isC;
-      v.setModel(P.get(isC ? MODEL_C : MODEL), true); v.select(part, true);
-      tag.textContent = isC ? C.change.tagC : C.change.tagB; tag.classList.toggle('is-new', isC);
-      lab.textContent = isC ? C.change.relC : C.change.relB; b.textContent = isC ? C.change.btnC : C.change.btnB;
-      track('sc_rev', { rev: isC ? 'C' : 'B' });
+    var v = viewer(stage, { fit: 0.86, yaw: 0.72, pitch: 0.22, maxDpr: 1.5, grid: false, digitalEdge: TEAL });
+    var go = $('[data-sc-act="change"]', root), ok = $('[data-sc-act="approve"]', root), rev = $('[data-sc-bind="rev"]', root), apT = $('[data-sc-bind="approve"]', root);
+    var part = $('[data-sc-cadpart]', root), steps = $$('.sc-istep', root), hits = $$('.sc-hit', root), box = $('.sc-approve', root);
+    var C2 = C.change, timers = [], state = 'idle', touched = false;
+    var tag = el('div', 'sx-tag3d', C2.tagB); stage.appendChild(tag);
+    root.classList.add('sx-js');
+    if (v) {
+      v.setModel(P.get(MODEL)); v.select(C2.part, true);
+      v.on('frame', function () { var a = null; v.anchors().forEach(function (x) { if (x.id === C2.part) a = x; }); if (a) { tag.style.left = a.x + 'px'; tag.style.top = a.y + 'px'; } });
+    }
+    function T(fn, ms) { timers.push(later(fn, ms)); }
+    function mark(i) { steps.forEach(function (s, j) { s.classList.toggle('sx-done', j < i); s.classList.toggle('sx-on', j === i); }); }
+    function reset() {
+      timers.forEach(clearTimeout); timers = []; state = 'idle';
+      if (v) { v.setModel(P.get(MODEL), true); v.select(C2.part, true); }
+      tag.textContent = C2.tagB; tag.classList.remove('is-new');
+      part.textContent = 'FB-200 front bumper'; part.classList.remove('sx-hot');
+      rev.textContent = C2.relB; go.textContent = 'Replace FB-200 with FB-210';
+      steps.forEach(function (s) { s.classList.remove('sx-on', 'sx-done'); });
+      hits.forEach(function (h) { h.classList.remove('sx-in'); });
+      box.classList.remove('sx-ready', 'sx-ok'); apT.textContent = '12 updates ready for review'; ok.textContent = 'Approve all';
+    }
+    function approve() {
+      if (state !== 'review') return;
+      state = 'done'; mark(4); box.classList.remove('sx-ready'); box.classList.add('sx-ok');
+      apT.textContent = 'Approved. 12 updates published as revision C.'; ok.textContent = 'Approved';
+      rev.textContent = 'Revision C, released';
+      T(function () { steps[4].classList.remove('sx-on'); steps[4].classList.add('sx-done'); }, 700);
+      track('sc_eng_approve', {});
+    }
+    function run() {
+      reset(); state = 'running'; go.textContent = 'Show revision B again';
+      part.textContent = 'FB-210 front bumper, winch-ready'; part.classList.add('sx-hot');
+      if (v) { v.setModel(P.get(MODEL_C), true); v.select(C2.part, true); }
+      tag.textContent = C2.tagC; tag.classList.add('is-new'); rev.textContent = 'Revision C, saved in SOLIDWORKS';
+      mark(0);
+      T(function () { mark(1); hits.forEach(function (h, i) { T(function () { h.classList.add('sx-in'); }, i * 260); }); }, 1100);
+      T(function () { mark(2); }, 1100 + hits.length * 260 + 500);
+      T(function () { mark(3); state = 'review'; box.classList.add('sx-ready'); if (!touched) T(approve, 2600); }, 1100 + hits.length * 260 + 1500);
+      track('sc_eng_change', {});
+    }
+    btn(go, function () { touched = true; if (state === 'idle') run(); else reset(); });
+    btn(ok, function () { touched = true; approve(); });
+    whenNear(root.querySelector('.sc-flow'), function () { later(function () { if (state === 'idle' && !touched) run(); }, 700); }, '-25% 0px');
+  }
+
+  /* ---------- 07 business outcomes: a simple estimate from the visitor's numbers ---------- */
+  function Roi(root) {
+    var box = $('[data-sc-roi-in]', root); if (!box) return;
+    var IN = [['products', 'Products documented per year', 1, 100, 12], ['docs', 'Documents per product', 1, 30, 8], ['hours', 'Hours to create one document today', 2, 60, 12],
+      ['changes', 'Engineering changes per year', 0, 400, 60], ['people', 'New people trained per year', 0, 300, 30], ['tickets', 'How-to support requests per month', 0, 1000, 80]];
+    var A = { create: 0.5, updH: 6, upd: 0.4, engShare: 0.4, trainH: 16, train: 0.3, self: 0.2 };
+    var val = {}, out = {};
+    box.innerHTML = '';
+    IN.forEach(function (d) {
+      val[d[0]] = d[4];
+      var row = el('label', 'sx-sl'), top = el('span', 'sx-sl-top'), name = el('span', 'sx-sl-k', esc(d[1])), num = el('b', 'sx-sl-v', String(d[4]));
+      var r = el('input'); r.type = 'range'; r.min = d[2]; r.max = d[3]; r.value = d[4]; r.step = 1; r.setAttribute('aria-label', d[1]);
+      top.appendChild(name); top.appendChild(num); row.appendChild(top); row.appendChild(r); box.appendChild(row);
+      r.addEventListener('input', function () { val[d[0]] = +r.value; num.textContent = r.value; calc(); });
+      r.addEventListener('change', function () { track('sc_roi_input', { field: d[0] }); });
     });
+    $$('[data-sc-kpi]', root).forEach(function (e) { out[e.getAttribute('data-sc-kpi')] = e; });
+    function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+    function calc() {
+      var create = val.products * val.docs * val.hours * A.create, upd = val.changes * A.updH * A.upd;
+      var R = { create: fmt(create) + ' h', eng: fmt((create + upd) * A.engShare) + ' h', update: fmt(upd) + ' h', train: fmt(val.people * A.trainH * A.train) + ' h', support: fmt(val.tickets * 12 * A.self) };
+      for (var k in R) if (out[k]) out[k].textContent = R[k];
+    }
+    calc();
   }
 
   /* ---------- 07 ecosystem: developer details on demand ---------- */
@@ -1511,7 +1605,7 @@
   }
   function boot() {
     $$('[data-sc] [class*="is-active-"]').forEach(function (e) { Array.prototype.slice.call(e.classList).forEach(function (c) { if (/^is-active-\d+$/.test(c)) { e.classList.remove(c); e.classList.add('is-active'); } }); });
-    var map = { hero: Hero, apps: Apps, knowledge: Knowledge, eng: Eng, eco: Eco, final: Final };
+    var map = { hero: Hero, logos: Logos, apps: Apps, knowledge: Knowledge, eng: Eng, roi: Roi, eco: Eco, final: Final };
     sectionViews();
     $$('[data-sc]').forEach(function (sec) {
       var f = map[sec.getAttribute('data-sc')]; if (!f || sec.getAttribute('data-sc-ready')) return;
