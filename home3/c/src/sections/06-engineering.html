@@ -1,21 +1,51 @@
-<section class="sc-sec" id="engineering" data-sc="eng" aria-labelledby="sc-eng-h">
+<section class="sc-sec" id="c-engineering" data-sc="eng" aria-labelledby="sc-eng-h">
   <div class="sc-wrap">
     <div class="sc-head">
       <p class="sc-label">Connected to engineering</p>
-      <h2 class="sc-h2" id="sc-eng-h">When the design changes, the knowledge knows.</h2>
-      <p class="sc-lead">Every guide, article and answer points to a part and a revision. That is what lets a manufacturer trust it on the shop floor and in front of customers.</p>
+      <h2 class="sc-h2" id="sc-eng-h">Engineering changes. Everything follows.</h2>
+      <p class="sc-lead">An engineer replaces a part in SOLIDWORKS. Synode finds every guide, procedure, catalog entry, lesson and AI answer that uses it, prepares the updates, and waits for engineering to approve them.</p>
     </div>
-    <div class="sc-eng">
-      <div class="sc-eng-stage" data-sc-viewer="eng" role="img" aria-label="The vehicle with the front bumper highlighted, at revision B and at revision C">
-        <div class="sc-eng-bar"><a class="sc-btn is-small" href="#" role="button" data-sc-act="rev">Preview revision C</a><span class="sc-eng-rev" data-sc-bind="rev">Revision B, released</span></div>
+    <div class="sc-flow">
+      <div class="sc-cadwin">
+        <div class="sc-cadwin-bar"><span class="sc-cadwin-t">UT-4.SLDASM</span><span class="sc-cadwin-m">SOLIDWORKS</span></div>
+        <div class="sc-cadwin-body">
+          <ul class="sc-cadtree" aria-label="Assembly tree">
+            <li class="sc-cadtree-i">CH-100 chassis frame</li>
+            <li class="sc-cadtree-i">EN-450 engine</li>
+            <li class="sc-cadtree-i">SU-510 suspension</li>
+            <li class="sc-cadtree-i" data-sc-cadpart="1">FB-200 front bumper</li>
+            <li class="sc-cadtree-i">RC-300 roll cage</li>
+            <li class="sc-cadtree-i">CB-700 cargo box</li>
+          </ul>
+          <div class="sc-cadview" data-sc-viewer="eng" role="img" aria-label="The vehicle in a CAD window, with the front bumper highlighted before and after the change"></div>
+        </div>
+        <div class="sc-cadwin-foot"><a class="sc-btn is-small" href="#" role="button" data-sc-act="change">Replace FB-200 with FB-210</a><span class="sc-cadwin-rev" data-sc-bind="rev">Revision B, released</span></div>
       </div>
-      <ul class="sc-caps">
-        <li class="sc-cap"><span class="sc-cap-h">CAD Sync <span class="sc-tag">Available</span></span><span class="sc-cap-d">SOLIDWORKS, Inventor and Fusion stay linked to the source.</span></li>
-        <li class="sc-cap"><span class="sc-cap-h">Revision history <span class="sc-tag">Available</span></span><span class="sc-cap-d">Every guide keeps its versions, so you can see what changed and when.</span></li>
-        <li class="sc-cap"><span class="sc-cap-h">Expert approval <span class="sc-tag">Available</span></span><span class="sc-cap-d">AI drafts stay drafts until someone on your team approves them.</span></li>
-        <li class="sc-cap"><span class="sc-cap-h">Product configurations <span class="sc-tag is-beta">Beta</span></span><span class="sc-cap-d">Options and variants from your engineering, in one model.</span></li>
-        <li class="sc-cap"><span class="sc-cap-h">Synode Flows <span class="sc-tag is-soon">Coming soon</span></span><span class="sc-cap-d">A new revision will list the content it affects and draft the updates for review. The preview on the left shows the idea.</span></li>
-      </ul>
+      <div class="sc-impact">
+        <ol class="sc-isteps">
+          <li class="sc-istep" data-sc-istep="0"><span class="sc-istep-h">New revision synced from CAD</span><span class="sc-istep-d">FB-200 replaced by the winch-ready FB-210.</span><span class="sc-avail">Available today</span></li>
+          <li class="sc-istep" data-sc-istep="1"><span class="sc-istep-h">Affected content found</span><span class="sc-istep-d">12 items use the old part.</span><span class="sc-avail is-soon">Coming soon</span></li>
+          <li class="sc-istep" data-sc-istep="2"><span class="sc-istep-h">Updates drafted</span><span class="sc-istep-d">In your format, linked to revision C.</span><span class="sc-avail is-soon">Coming soon</span></li>
+          <li class="sc-istep" data-sc-istep="3"><span class="sc-istep-h">Engineering approves</span><span class="sc-istep-d">Nothing is published before review.</span><span class="sc-avail">Available today</span></li>
+          <li class="sc-istep" data-sc-istep="4"><span class="sc-istep-h">Published as revision C</span><span class="sc-istep-d">Revision B stays in the history.</span><span class="sc-avail">Available today</span></li>
+        </ol>
+        <ul class="sc-hits" aria-label="Content affected by the change">
+          <li class="sc-hit"><span class="sc-hit-n">3</span><span class="sc-hit-t">Assembly instructions</span><span class="sc-hit-s">Steps 6, 7 and 9</span></li>
+          <li class="sc-hit"><span class="sc-hit-n">2</span><span class="sc-hit-t">Maintenance procedures</span><span class="sc-hit-s">Bumper check, winch service</span></li>
+          <li class="sc-hit"><span class="sc-hit-n">1</span><span class="sc-hit-t">Spare parts catalog</span><span class="sc-hit-s">FB-200 entry becomes FB-210</span></li>
+          <li class="sc-hit"><span class="sc-hit-n">2</span><span class="sc-hit-t">Training material</span><span class="sc-hit-s">Pre-delivery lesson, dealer quiz</span></li>
+          <li class="sc-hit"><span class="sc-hit-n">4</span><span class="sc-hit-t">AI-generated answers</span><span class="sc-hit-s">Answers that cite FB-200</span></li>
+        </ul>
+        <div class="sc-approve">
+          <div class="sc-approve-top"><span class="sc-approve-k">Engineering approval</span><span class="sc-approve-who">Reviewer: service engineering</span></div>
+          <p class="sc-approve-t" data-sc-bind="approve">12 updates ready for review</p>
+          <a class="sc-approve-btn" href="#" role="button" data-sc-act="approve">Approve all</a>
+        </div>
+      </div>
+    </div>
+    <div class="sc-legend">
+      <p class="sc-legend-i"><span class="sc-avail">Available today</span> CAD Sync, part and revision links, expert approval and version history.</p>
+      <p class="sc-legend-i"><span class="sc-avail is-soon">Coming soon</span> Synode Flows: the automatic list of affected content and the update drafts.</p>
     </div>
   </div>
 </section>
