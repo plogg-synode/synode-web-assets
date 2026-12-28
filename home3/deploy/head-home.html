@@ -1,0 +1,40 @@
+<style>html:not(.ab-b) [data-ab="b"],html:not(.ab-c) [data-ab="c"],html.ab-b [data-ab="a"],html.ab-c [data-ab="a"],html.ab-c .home-logo-section{display:none!important}html.ab-b [data-sn-ind="exca"]{background-color:#0B1416}html.ab-b [data-sn-ind="exca"]:hover{background-color:#101D1F}html.ab-b [data-sn-ind="exca"] .sn-ind-t{color:#F4F5F2}html.ab-b [data-sn-ind="exca"] .sn-ind-d{color:#A9C2BD}html.ab-b [data-sn="adopt"] .sn-way+.sn-way{background-color:#0B1416;border-color:#0B1416}html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-way-k,html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-link{color:#5FE0C6}html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-way-t{color:#F4F5F2}html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-body{color:#A9C2BD}html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-way-li{border-top-color:#22302F;color:#D5E0DD}html.ab-b [data-sn="adopt"] .sn-way+.sn-way .sn-btn{background-color:#F4F5F2;color:#0B1416;border-color:#F4F5F2}[data-sc="hero"] .sc-actions{justify-content:center}[data-sc-cta="demo-hero"]{background-color:transparent;border-color:#9FB1AE;color:#0E1A1B}[data-sc="final"] .sc-head{margin-left:auto;margin-right:auto;text-align:center}[data-sc="knowledge"]{background-color:#0B1416;color:#E6ECEA}[data-sc="knowledge"] .sc-label{color:#5FE0C6}[data-sc="knowledge"] .sc-h2{color:#F4F5F2}[data-sc="knowledge"] .sc-lead{color:#A9C2BD}[data-sc="knowledge"] .sc-small,[data-sc="eco"] .sc-dev .sc-small{color:#8FA6A2}html [data-sn="closing"] .sx-done-h,html [data-sc="final"] .sx-done-h{color:#0E1A1B}html [data-sn="closing"] .sx-ferr,html [data-sc="final"] .sx-ferr{color:#B42318}html [data-sn="closing"] .sx-bad,html [data-sc="final"] .sx-bad{border-color:#D92D20!important}html [data-sn="closing"] [data-sn-form-done] a,html [data-sc="final"] .sx-ferr a{color:#0E7F6E}html [data-sn="closing"] input[disabled],html [data-sc="final"] input[disabled]{opacity:.6;cursor:wait}</style>
+<script>
+/* Synode homepage split test "home_abc_2027": A = current homepage, B = AI 3D instructions landing (v5), C = product knowledge platform. 1/3 each, sticky 90 days. Force with ?ab=a, ?ab=b or ?ab=c */
+(function(){
+  var d=document.documentElement,K='syn_ab_home3',v,q=location.search.match(/[?&]ab=(a|b|c)(?:&|$)/),c=document.cookie.match(/(?:^|; )syn_ab_home3=(a|b|c)/),r=Math.random();
+  v=q?q[1]:c?c[1]:(r<1/3?'a':r<2/3?'b':'c');
+  document.cookie=K+'='+v+';path=/;max-age=7776000;SameSite=Lax';
+  d.classList.add('ab-'+v);d.setAttribute('data-ab',v);
+  try{var u=new URL(location.href);if(u.searchParams.get('v')!==v){u.searchParams.set('v',v);u.searchParams.delete('ab');history.replaceState(history.state,'',u.toString());}}catch(e){}
+  /* measurement: GA4 (gtag) gets the variant as a user property and every test event; conversions start_free_click and demo_request */
+  var W=window,L=W.dataLayer=W.dataLayer||[];W.gtag=W.gtag||function(){L.push(arguments);};
+  gtag('set','user_properties',{ab_variant:v,ab_test:'home_abc_2027'});
+  var FW=/^(ab_assign|ab_cta|syn_|sc_)/,P0=L.push;
+  L.push=function(){for(var i=0;i<arguments.length;i++){var o=arguments[i];
+    if(o&&typeof o==='object'&&!('callee' in o)&&typeof o.event==='string'&&FW.test(o.event)){
+      var p={ab_variant:o.ab_variant||v};for(var k in o){if(k!=='event'&&o[k]!=null&&typeof o[k]!=='object')p[k]=o[k];}
+      gtag('event',o.event,p);
+      if(o.event==='ab_cta'&&/app\.synode\.ai/.test(o.cta_href||''))gtag('event','start_free_click',{ab_variant:v,cta_href:o.cta_href});
+      if(o.event==='syn_form_success'||o.event==='sc_form_success')gtag('event','demo_request',{ab_variant:v,form:'homepage_'+v});
+    }}return P0.apply(L,arguments);};
+  /* HubSpot: inline B/C forms also send contact property homepage_variant (skipped if the form rejects it) */
+  if(W.fetch){var F0=W.fetch;W.fetch=function(u,o){try{var s=String(u&&u.url||u);
+    if(/api\.hsforms\.com\/submissions/.test(s)&&o&&typeof o.body==='string'&&!W.__synHsNoVar&&o.body.indexOf('homepage_variant')<0){
+      var j=JSON.parse(o.body);if(j.fields){j.fields.push({objectTypeId:'0-1',name:'homepage_variant',value:v});o=Object.assign({},o,{body:JSON.stringify(j)});
+        return F0.call(W,u,o).then(function(r){if(r.status===400)W.__synHsNoVar=1;return r;});}}}catch(e){}return F0.apply(W,arguments);};}
+  L.push({event:'ab_assign',ab_test:'home_abc_2027',ab_variant:v});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
+    if(!/app\.synode\.ai|book-a-demo|\/pricing/.test(h))return;
+    L.push({event:'ab_cta',ab_test:'home_abc_2027',ab_variant:v,cta_href:h});
+    try{var t=new URL(a.href,location.href);if(!t.searchParams.has('ab')){t.searchParams.set('ab','home-'+v);if(/book-a-demo/.test(h))t.searchParams.set('homepage_variant',v);a.href=t.toString();}}catch(err){}
+  },true);
+  var B='https://cdn.jsdelivr.net/gh/plogg-synode/synode-web-assets@f05786da3775ecfa91645afcd0b3369d7ff0c610/home3/';
+  if(v!=='a'){window.SYN_ASSET_BASE=B;var s=document.createElement('script');s.src=B+(v==='b'?'synode-home.min.js':'c/synode-c.min.js');s.defer=true;document.head.appendChild(s);}
+})();
+</script>
+<script>
+/* Pricing block reused from /pricing: its H1 becomes an H2 here (one H1 per page); look kept if the tag change alters it */
+document.addEventListener('DOMContentLoaded',function(){[].forEach.call(document.querySelectorAll('[id="plans"] h1,h1[id="syn-pr-h"]'),function(h){var P=['fontSize','lineHeight','fontWeight','letterSpacing','fontFamily','marginTop','marginBottom'],a=getComputedStyle(h),o={};P.forEach(function(p){o[p]=a[p];});var n=document.createElement('h2');for(var i=0;i<h.attributes.length;i++)n.setAttribute(h.attributes[i].name,h.attributes[i].value);while(h.firstChild)n.appendChild(h.firstChild);h.parentNode.replaceChild(n,h);var b=getComputedStyle(n);P.forEach(function(p){if(b[p]!==o[p]&&o[p])n.style[p]=o[p];});});});
+</script>
