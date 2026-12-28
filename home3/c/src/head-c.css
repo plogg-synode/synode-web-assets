@@ -176,7 +176,6 @@
 .sc-start-btn:hover{background-color:#22302F}
 .sc-start-fine{margin-top:12px;margin-bottom:0;font-size:12.5px;line-height:1.5;color:#5F716F}
 .sc-start-done{color:#3F5452}
-.sc-start-card{padding-top:24px;padding-bottom:24px;padding-left:20px;padding-right:20px}
 @media screen and (max-width: 991px){
 .sc-hero{padding-top:120px}
 .sc-sec{padding-top:96px;padding-bottom:96px}
@@ -199,6 +198,7 @@
 .sc-roi{grid-template-columns:1fr}
 }
 @media screen and (max-width: 767px){
+.sc-start-card{padding-top:24px;padding-bottom:24px;padding-left:20px;padding-right:20px}
 .sc-hero{padding-top:104px;padding-bottom:40px}
 .sc-sec{padding-top:72px;padding-bottom:72px}
 .sc-sec.is-tight{padding-top:40px;padding-bottom:40px}
