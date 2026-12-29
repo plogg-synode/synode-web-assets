@@ -13,19 +13,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Render images from the spec (log kept in pages/img/v2/render.log)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
-          pip install --quiet numpy pillow
-          g++ -O2 -o pages/render/rast2 pages/render/rast2.cpp
-      - name: Render images from the spec (fictional procedural products + UT-4 mesh from home3)
-        env:
-          SP_BUNDLE: pages/synode-pages.js
-          SP_VEH_DIR: home3
-        run: python3 pages/render/run.py pages/render/spec.json pages/img/v2 /tmp/sp-geo
-      - name: Commit images
-        run: |
+          mkdir -p pages/img/v2
+          ( set -x
+            sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+            python -m pip install --quiet numpy pillow
+            g++ -O2 -o pages/render/rast2 pages/render/rast2.cpp
+            SP_BUNDLE=pages/synode-pages.js SP_VEH_DIR=home3 python pages/render/run.py pages/render/spec.json pages/img/v2 /tmp/sp-geo
+          ) > pages/img/v2/render.log 2>&1 || echo "RENDER FAILED" >> pages/img/v2/render.log
           rm -f pages/render/rast2
+      - name: Commit images and log
+        if: always()
+        run: |
           git config user.name "synode-assets-bot"
           git config user.email "assets-bot@users.noreply.github.com"
           git add pages/img/v2
