@@ -1,0 +1,21 @@
+name: decode-b64-images
+on:
+  push:
+    paths: ['**/*.b64']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode base64 image files next to themselves (x.webp.b64 -> x.webp)
+        run: |
+          set -e
+          for f in $(git ls-files '*.b64'); do out="${f%.b64}"; base64 -d "$f" > "$out.tmp"; if ! cmp -s "$out.tmp" "$out"; then mv "$out.tmp" "$out"; else rm "$out.tmp"; fi; done
+          git config user.name "synode-assets-bot"
+          git config user.email "assets-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Decode base64 images"
+          git push
