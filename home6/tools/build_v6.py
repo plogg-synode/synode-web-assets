@@ -109,8 +109,8 @@ B['start'] = form('b', 'start', 'See it on your own product.',
 C = {}
 OUTS = ['Assembly instructions', 'Service guides', 'Training', 'Sales presentations', 'Spare parts', 'Answers from AI']
 C['hero'] = ('<section class="h6-sec is-paper is-hero" id="c-top" data-h6-sec="hero" data-h6-v="c" aria-labelledby="h6c-h1"><div class="h6-wrap">'
-  '<div class="h6-chero"><h1 class="h6-h1" id="h6c-h1">Turn your CAD into knowledge your teams can use.</h1>'
-  '<p class="h6-lead is-center">Create interactive 3D instructions, service guides and product presentations with AI. Keep everything connected to engineering.</p>'
+  '<div class="h6-chero"><h1 class="h6-h1" id="h6c-h1">Turn your CAD into product knowledge.</h1>'
+  '<p class="h6-lead is-center">Create interactive 3D instructions, training, service guides and product presentations with AI. Always connected to engineering.</p>'
   '<div class="h6-actions is-center"><a class="h6-btn" href="https://app.synode.ai" data-h6-cta="start-hero">Start free</a><a class="h6-btn is-ghost" href="#c-demo" data-h6-cta="demo-hero">Book a demo</a></div></div>'
   '<div class="h6-fig is-wide">' + img('utv-gold', 'h6-img is-fill', 'A utility vehicle built from its CAD model') + '</div>'
   '<div class="h6-outs">' + ''.join(f'<span class="h6-out">{E(o)}</span>' for o in OUTS) + '</div>'
@@ -140,7 +140,7 @@ C['knowledge'] = ('<section class="h6-sec" data-h6-sec="knowledge" data-h6-v="c"
   '<div class="h6-chat"><div class="h6-chat-q">How do I replace a burner on the GR-3 grill?</div>'
   '<p class="h6-chat-a">Turn off the gas and let the grill cool, then:</p>'
   '<ol class="h6-chat-ol"><li>Lift out the grates and the heat shields.</li><li>Remove the two screws that hold the burner.</li><li>Slide the burner off the valve and fit the new one.</li></ol>'
-  '<div class="h6-chat-src">From the GR-3 service guide, approved by service engineering</div></div><p class="h6-cap">Example with a fictional product.</p></div>'
+  '<div class="h6-chat-src">From the GR-3 service guide, approved by service engineering</div></div><p class="h6-cap">Example content.</p></div>'
   '</div></div></section>')
 FLOW = [('A part changes in CAD', 'An engineer releases a new revision. It comes into Synode from CAD.', 0),
         ('Affected content is found', 'Every guide, lesson and parts page that uses the part is listed.', 1),
@@ -148,7 +148,7 @@ FLOW = [('A part changes in CAD', 'An engineer releases a new revision. It comes
         ('Engineering approves', 'Nothing is published before review. The old version stays in the history.', 0)]
 C['engineering'] = ('<section class="h6-sec is-paper" data-h6-sec="engineering" data-h6-v="c" aria-labelledby="h6c-eng-h"><div class="h6-wrap">'
   '<div class="h6-head"><h2 class="h6-h2" id="h6c-eng-h">Engineering changes. Everything follows.</h2>'
-  '<p class="h6-lead">Each guide is linked to the parts and revision it describes. Today your team updates guides with AI help. Soon Synode will find them for you and draft the updates.</p></div>'
+  '<p class="h6-lead">Automatic updates are coming soon. Today, each guide is linked to the parts and revision it describes, and your team updates it with AI help.</p></div>'
   '<div class="h6-flow">' + ''.join(f'<div class="h6-flow-i{" is-soon" if s else ""}"><span class="h6-badge{" is-soon" if s else ""}">{"Coming soon" if s else "Available today"}</span><h3 class="h6-h3">{E(t)}</h3><p class="h6-p">{E(p)}</p></div>' for t, p, s in FLOW) +
   '</div></div></section>')
 PLANS = [('Free', '$0', 'One project to try Synode on your own model.'),
@@ -158,8 +158,8 @@ C['plans'] = ('<section class="h6-sec" data-h6-sec="plans" data-h6-v="c" aria-la
   '<div class="h6-head is-center"><h2 class="h6-h2" id="h6c-plans-h">Start free. Upgrade any time.</h2></div>'
   '<div class="h6-plans">' + ''.join(f'<div class="h6-plan"><p class="h6-plan-n">{E(n)}</p><p class="h6-plan-p">{E(p)}</p><p class="h6-plan-d">{E(d)}</p></div>' for n, p, d in PLANS) +
   '</div><p class="h6-center"><a class="h6-link" href="/pricing" data-h6-cta="pricing">Compare all plans</a></p></div></section>')
-C['start'] = form('c', 'c-demo', 'Start with your own CAD file.',
-  'Let our engineers walk you through Synode on your product. It takes 30 minutes.',
+C['start'] = form('c', 'c-demo', 'See it on your own product.',
+  'A 30-minute demo with our engineers on one of your own models. Bring a STEP file or use one of ours, and watch a first guide being built live.',
   'Book my demo', 'What would you like to see?',
   ['Assembly instructions', 'Training', 'Maintenance and troubleshooting', 'Sales and product visualization', 'Aftermarket and spare parts', 'Product knowledge and AI assistant'],
   '<p class="h6-price">Rather try it on your own first? <a class="h6-link" href="https://app.synode.ai" data-h6-cta="start-final">Start free</a>.</p>',
