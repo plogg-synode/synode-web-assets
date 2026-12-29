@@ -1,0 +1,723 @@
+{
+"furniture-hero": {
+"model": "wallbed",
+"yaw": 0.78,
+"pitch": 0.3,
+"balloons": [
+"cabinet",
+"mech",
+"bed",
+"legs"
+],
+"w": 1400,
+"h": 1050
+},
+"furniture-o1": {
+"model": "dresser",
+"yaw": 0.6,
+"pitch": 0.3,
+"ex": 0.9,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"furniture-o2": {
+"model": "wallbed",
+"yaw": 1.15,
+"pitch": 0.3,
+"tint": {
+"mech": 0.65
+},
+"xray": [
+"mattress"
+],
+"w": 1200,
+"h": 900
+},
+"furniture-o3": {
+"model": "dresser",
+"yaw": 0.9,
+"pitch": 0.25,
+"tint": {
+"slides": 0.65,
+"open": 0.25
+},
+"w": 1200,
+"h": 900
+},
+"furniture-o4": {
+"model": "dresser",
+"yaw": -0.5,
+"pitch": 0.22,
+"w": 1200,
+"h": 900
+},
+"consumer-hero": {
+"model": "grill",
+"yaw": 0.5,
+"pitch": 0.26,
+"balloons": [
+"lid",
+"grates",
+"controls",
+"tank"
+],
+"w": 1600,
+"h": 900
+},
+"consumer-o1": {
+"model": "grill",
+"yaw": 0.55,
+"pitch": 0.3,
+"ex": 0.85,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"consumer-o2": {
+"model": "power",
+"yaw": 0.35,
+"pitch": 0.22,
+"tint": {
+"panel": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"consumer-o3": {
+"model": "ebike",
+"yaw": 0.3,
+"pitch": 0.16,
+"tint": {
+"drive": 0.5,
+"brakes": 0.5
+},
+"w": 1200,
+"h": 900
+},
+"consumer-case": {
+"model": "grill",
+"yaw": -0.6,
+"pitch": 0.3,
+"tint": {
+"tank": 0.4
+},
+"w": 1200,
+"h": 900
+},
+"electronics-hero": {
+"model": "speaker",
+"yaw": 0.6,
+"pitch": 0.15,
+"balloons": [
+"tweeter",
+"mid",
+"woofers",
+"crossover"
+],
+"xray": [],
+"w": 1200,
+"h": 1100
+},
+"electronics-o1": {
+"model": "power",
+"yaw": 0.6,
+"pitch": 0.35,
+"xray": [
+"shell",
+"panel"
+],
+"tint": {
+"cells": 0.35,
+"fan": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"electronics-o2": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"tint": {
+"psu": 0.55,
+"breakers": 0.4
+},
+"w": 1200,
+"h": 900
+},
+"electronics-o3": {
+"model": "speaker",
+"yaw": 0.75,
+"pitch": 0.2,
+"ex": 1,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"electronics-o4": {
+"model": "power",
+"yaw": -0.6,
+"pitch": 0.22,
+"w": 1200,
+"h": 900
+},
+"electronics-chgB": {
+"model": "speaker",
+"yaw": 0.6,
+"pitch": 0.12,
+"tint": {
+"woofers": 0.15
+},
+"w": 900,
+"h": 900
+},
+"electronics-chgC": {
+"model": "speakerC",
+"yaw": 0.6,
+"pitch": 0.12,
+"tint": {
+"woofers": 0.7
+},
+"w": 900,
+"h": 900
+},
+"manufacturing-hero": {
+"model": "conveyor",
+"yaw": 0.62,
+"pitch": 0.3,
+"balloons": [
+"motor",
+"belt",
+"guides",
+"sensor"
+],
+"w": 1600,
+"h": 900
+},
+"manufacturing-o1": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"tint": {
+"terminals": 0.5,
+"ducts": 0.3
+},
+"w": 1200,
+"h": 900
+},
+"manufacturing-o2": {
+"model": "exca",
+"yaw": 0.85,
+"pitch": 0.28,
+"ex": 0.6,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"manufacturing-o3": {
+"model": "conveyor",
+"yaw": 2.45,
+"pitch": 0.3,
+"xray": [
+"guard",
+"belt",
+"load"
+],
+"tint": {
+"motor": 0.55,
+"rollers": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"automotive-hero": {
+"model": "veh",
+"yaw": 0.95,
+"pitch": 0.18,
+"balloons": [
+"engine",
+"front",
+"susp",
+"bed"
+],
+"xray": [],
+"w": 1400,
+"h": 1000
+},
+"automotive-o1": {
+"model": "veh",
+"yaw": 0.5,
+"pitch": 0.26,
+"xray": [
+"body",
+"hood",
+"front",
+"cage",
+"bed",
+"interior"
+],
+"tint": {
+"engine": 0.55,
+"brakes": 0.5
+},
+"w": 1200,
+"h": 900
+},
+"automotive-o2": {
+"model": "tractor",
+"yaw": 0.8,
+"pitch": 0.22,
+"w": 1200,
+"h": 900
+},
+"automotive-o3": {
+"model": "exca",
+"yaw": 0.9,
+"pitch": 0.3,
+"ex": 0.7,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"automotive-o4": {
+"model": "veh",
+"yaw": 0.9,
+"pitch": 0.24,
+"tint": {
+"wheels": 0.5,
+"front": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"automotive-chgB": {
+"model": "veh",
+"yaw": 0.7,
+"pitch": 0.16,
+"tint": {
+"front": 0.15
+},
+"w": 1000,
+"h": 750
+},
+"automotive-chgC": {
+"model": "vehC",
+"yaw": 0.7,
+"pitch": 0.16,
+"tint": {
+"front": 0.7
+},
+"w": 1000,
+"h": 750
+},
+"automotive-case": {
+"model": "veh",
+"yaw": -0.7,
+"pitch": 0.2,
+"w": 1200,
+"h": 900
+},
+"cycling-hero": {
+"model": "ebike",
+"yaw": 0.5,
+"pitch": 0.16,
+"balloons": [
+"battery",
+"drive",
+"brakes",
+"cockpit"
+],
+"w": 1600,
+"h": 900
+},
+"cycling-o1": {
+"model": "ebike",
+"yaw": 0.62,
+"pitch": 0.26,
+"ex": 0.85,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"cycling-o2": {
+"model": "ebike",
+"yaw": 0.45,
+"pitch": 0.2,
+"ex": 0.4,
+"tint": {
+"battery": 0.6
+},
+"w": 1200,
+"h": 900
+},
+"cycling-o3": {
+"model": "ebike",
+"yaw": -0.55,
+"pitch": 0.18,
+"tint": {
+"brakes": 0.65
+},
+"w": 1200,
+"h": 900
+},
+"cycling-case": {
+"model": "ebike",
+"yaw": 0.9,
+"pitch": 0.2,
+"tint": {
+"cockpit": 0.4
+},
+"w": 1200,
+"h": 900
+},
+"training-hero": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"balloons": [
+"breakers",
+"plc",
+"terminals",
+"door"
+],
+"w": 1200,
+"h": 1000
+},
+"training-o1": {
+"model": "conveyor",
+"yaw": 0.45,
+"pitch": 0.28,
+"tint": {
+"control": 0.6,
+"sensor": 0.5
+},
+"w": 1200,
+"h": 900
+},
+"training-o2": {
+"model": "power",
+"yaw": 2.6,
+"pitch": 0.3,
+"xray": [
+"shell",
+"panel"
+],
+"tint": {
+"fan": 0.6
+},
+"w": 1200,
+"h": 900
+},
+"training-o3": {
+"model": "exca",
+"yaw": 0.8,
+"pitch": 0.3,
+"ex": 0.6,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"training-o4": {
+"model": "speaker",
+"yaw": 0.7,
+"pitch": 0.15,
+"xray": [
+"cabinet",
+"baffle"
+],
+"tint": {
+"crossover": 0.55
+},
+"w": 1200,
+"h": 900
+},
+"education-hero": {
+"model": "power",
+"yaw": 0.5,
+"pitch": 0.28,
+"balloons": [
+"panel",
+"cells",
+"fan",
+"shell"
+],
+"w": 1600,
+"h": 900
+},
+"education-o1": {
+"model": "grill",
+"yaw": 0.55,
+"pitch": 0.32,
+"ex": 0.85,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"education-o2": {
+"model": "ebike",
+"yaw": 0.4,
+"pitch": 0.18,
+"tint": {
+"drive": 0.5,
+"battery": 0.45,
+"cockpit": 0.4
+},
+"w": 1200,
+"h": 900
+},
+"education-o3": {
+"model": "dresser",
+"yaw": 0.9,
+"pitch": 0.25,
+"tint": {
+"slides": 0.6
+},
+"w": 1200,
+"h": 900
+},
+"tradeshows-hero": {
+"model": "exca",
+"yaw": 0.9,
+"pitch": 0.22,
+"balloons": [
+"cab",
+"boom",
+"bucket",
+"power"
+],
+"w": 1400,
+"h": 1000
+},
+"tradeshows-o1": {
+"model": "veh",
+"yaw": 1.25,
+"pitch": 0.12,
+"w": 1200,
+"h": 900
+},
+"tradeshows-o2": {
+"model": "tractor",
+"yaw": 0.6,
+"pitch": 0.25,
+"tint": {
+"hitch": 0.55
+},
+"w": 1200,
+"h": 900
+},
+"tradeshows-o3": {
+"model": "conveyor",
+"yaw": 0.62,
+"pitch": 0.28,
+"w": 1200,
+"h": 900
+},
+"tradeshows-o4": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"w": 1200,
+"h": 900
+},
+"tradeshows-case": {
+"model": "exca",
+"yaw": -0.7,
+"pitch": 0.25,
+"tint": {
+"bucket": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"marketing-hero": {
+"model": "power",
+"yaw": 0.6,
+"pitch": 0.33,
+"xray": [
+"shell",
+"panel"
+],
+"tint": {
+"cells": 0.3,
+"inverter": 0.3
+},
+"balloons": [
+"cells",
+"bms",
+"inverter",
+"fan"
+],
+"w": 1600,
+"h": 900
+},
+"marketing-o1": {
+"model": "power",
+"yaw": 0.55,
+"pitch": 0.25,
+"w": 1200,
+"h": 900
+},
+"marketing-o2": {
+"model": "speaker",
+"yaw": 0.75,
+"pitch": 0.2,
+"ex": 1,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"marketing-o3": {
+"model": "dresser",
+"yaw": 0.55,
+"pitch": 0.28,
+"w": 1200,
+"h": 900
+},
+"marketing-o4": {
+"model": "grill",
+"yaw": -0.5,
+"pitch": 0.26,
+"w": 1200,
+"h": 900
+},
+"marketing-case": {
+"model": "speaker",
+"yaw": 0.5,
+"pitch": 0.12,
+"w": 1200,
+"h": 900
+},
+"collateral-hero": {
+"model": "dresser",
+"yaw": 0.6,
+"pitch": 0.3,
+"ex": 0.9,
+"style": "drawing",
+"balloons": [
+"top",
+"carcass",
+"drawers",
+"slides"
+],
+"w": 1400,
+"h": 1050
+},
+"collateral-o1": {
+"model": "grill",
+"yaw": 0.55,
+"pitch": 0.3,
+"ex": 0.85,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"collateral-o2": {
+"model": "wallbed",
+"yaw": 0.95,
+"pitch": 0.36,
+"tint": {
+"hardware": 0.7,
+"mech": 0.5,
+"legs": 0.5
+},
+"w": 1200,
+"h": 900
+},
+"collateral-o3": {
+"model": "wallbed",
+"yaw": 0.9,
+"pitch": 0.26,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"collateral-o4": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"style": "drawing",
+"w": 1200,
+"h": 900
+},
+"collateral-chgB": {
+"model": "dresser",
+"yaw": 0.85,
+"pitch": 0.25,
+"tint": {
+"slides": 0.15
+},
+"w": 1000,
+"h": 800
+},
+"collateral-chgC": {
+"model": "dresserC",
+"yaw": 0.85,
+"pitch": 0.25,
+"tint": {
+"slides": 0.7
+},
+"w": 1000,
+"h": 800
+},
+"collateral-case": {
+"model": "dresser",
+"yaw": -0.5,
+"pitch": 0.25,
+"w": 1200,
+"h": 900
+},
+"sales-hero": {
+"model": "tractor",
+"yaw": 0.8,
+"pitch": 0.2,
+"balloons": [
+"hood",
+"rops",
+"hitch",
+"wheels"
+],
+"w": 1600,
+"h": 900
+},
+"sales-o1": {
+"model": "exca",
+"yaw": 1.05,
+"pitch": 0.18,
+"tint": {
+"bcyl": 0.65,
+"bucket": 0.3
+},
+"w": 1200,
+"h": 900
+},
+"sales-o2": {
+"model": "cabinet",
+"yaw": -0.42,
+"pitch": 0.15,
+"tint": {
+"plc": 0.55
+},
+"w": 1200,
+"h": 900
+},
+"sales-o3": {
+"model": "conveyor",
+"yaw": 0.62,
+"pitch": 0.28,
+"tint": {
+"guides": 0.45
+},
+"w": 1200,
+"h": 900
+},
+"sales-case": {
+"model": "tractor",
+"yaw": -0.7,
+"pitch": 0.22,
+"tint": {
+"hitch": 0.4
+},
+"w": 1200,
+"h": 900
+}
+}

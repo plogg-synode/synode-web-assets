@@ -1,0 +1,33 @@
+name: render-page-images
+on:
+  push:
+    paths: ['pages/render/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
+          pip install --quiet numpy pillow
+          g++ -O2 -o pages/render/rast2 pages/render/rast2.cpp
+      - name: Render images from the spec (fictional procedural products + UT-4 mesh from home3)
+        env:
+          SP_BUNDLE: pages/synode-pages.js
+          SP_VEH_DIR: home3
+        run: python3 pages/render/run.py pages/render/spec.json pages/img/v2 /tmp/sp-geo
+      - name: Commit images
+        run: |
+          rm -f pages/render/rast2
+          git config user.name "synode-assets-bot"
+          git config user.email "assets-bot@users.noreply.github.com"
+          git add pages/img/v2
+          git diff --cached --quiet || git commit -m "Render page images (v2)"
+          git push
