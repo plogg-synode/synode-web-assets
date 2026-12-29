@@ -1,0 +1,37 @@
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>html:not(.ab-b) [data-ab="b"],html:not(.ab-c) [data-ab="c"],html.ab-b [data-ab="a"],html.ab-c [data-ab="a"],html.ab-b .home-logo-section,html.ab-c .home-logo-section{display:none!important}</style>
+<script>
+/* Synode homepage split test "home_abc_2027": A = current homepage, B = acquisition page (v6), C = product knowledge platform (v3). 1/3 each, sticky 90 days. Force with ?ab=a, ?ab=b or ?ab=c */
+(function(){
+  var d=document.documentElement,K='syn_ab_home3',v,q=location.search.match(/[?&]ab=(a|b|c)(?:&|$)/),c=document.cookie.match(/(?:^|; )syn_ab_home3=(a|b|c)/),r=Math.random();
+  v=q?q[1]:c?c[1]:(r<1/3?'a':r<2/3?'b':'c');
+  document.cookie=K+'='+v+';path=/;max-age=7776000;SameSite=Lax';
+  d.classList.add('ab-'+v);d.setAttribute('data-ab',v);
+  try{var u=new URL(location.href);if(u.searchParams.get('v')!==v){u.searchParams.set('v',v);u.searchParams.delete('ab');history.replaceState(history.state,'',u.toString());}}catch(e){}
+  /* measurement: GA4 (gtag) gets the variant as a user property and every test event; conversions start_free_click and demo_request */
+  var W=window,L=W.dataLayer=W.dataLayer||[];W.gtag=W.gtag||function(){L.push(arguments);};
+  gtag('set','user_properties',{ab_variant:v,ab_test:'home_abc_2027'});
+  var FW=/^(ab_assign|ab_cta|syn_|sc_)/,P0=L.push;
+  L.push=function(){for(var i=0;i<arguments.length;i++){var o=arguments[i];
+    if(o&&typeof o==='object'&&!('callee' in o)&&typeof o.event==='string'&&FW.test(o.event)){
+      var p={ab_variant:o.ab_variant||v};for(var k in o){if(k!=='event'&&o[k]!=null&&typeof o[k]!=='object')p[k]=o[k];}
+      gtag('event',o.event,p);
+      if(o.event==='ab_cta'&&/app\.synode\.ai/.test(o.cta_href||''))gtag('event','start_free_click',{ab_variant:v,cta_href:o.cta_href});
+      if(o.event==='syn_form_success'||o.event==='sc_form_success')gtag('event','demo_request',{ab_variant:v,form:'homepage_'+v});
+    }}return P0.apply(L,arguments);};
+  /* HubSpot: inline B/C forms also send contact property homepage_variant (skipped if the form rejects it) */
+  if(W.fetch){var F0=W.fetch;W.fetch=function(u,o){try{var s=String(u&&u.url||u);
+    if(/api\.hsforms\.com\/submissions/.test(s)&&o&&typeof o.body==='string'&&!W.__synHsNoVar&&o.body.indexOf('homepage_variant')<0){
+      var j=JSON.parse(o.body);if(j.fields){j.fields.push({objectTypeId:'0-1',name:'homepage_variant',value:v});o=Object.assign({},o,{body:JSON.stringify(j)});
+        return F0.call(W,u,o).then(function(r){if(r.status===400)W.__synHsNoVar=1;return r;});}}}catch(e){}return F0.apply(W,arguments);};}
+  L.push({event:'ab_assign',ab_test:'home_abc_2027',ab_variant:v});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
+    if(!/app\.synode\.ai|book-a-demo|\/pricing/.test(h))return;
+    L.push({event:'ab_cta',ab_test:'home_abc_2027',ab_variant:v,cta_href:h});
+    try{var t=new URL(a.href,location.href);if(!t.searchParams.has('ab')){t.searchParams.set('ab','home-'+v);if(/book-a-demo/.test(h))t.searchParams.set('homepage_variant',v);a.href=t.toString();}}catch(err){}
+  },true);
+  var B='https://cdn.jsdelivr.net/gh/plogg-synode/synode-web-assets@__SHA__/home6/';
+  if(v!=='a'){window.SYN_H6_BASE=B;var s=document.createElement('script');s.src=B+'home6.min.js';s.defer=true;document.head.appendChild(s);}
+})();
+</script>
